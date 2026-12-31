@@ -9,6 +9,7 @@ using RanaTextTool.Models;
 using RanaTextTool.Services;
 using RanaTextTool.Services.Interfaces;
 
+using Spectre.Console;
 using Spectre.Console.Cli;
 
 namespace RanaTextTool;
@@ -67,6 +68,17 @@ public static class Program
 
             app.Configure(config =>
             {
+                // 帮助与异常输出由 Spectre.Console.Cli 渲染；显式注入控制台以避免 CI 环境
+                // 的 enricher 在重定向输出时强制打开 ANSI，同时保留交互终端的颜色。
+                bool useStdoutColor = ConsoleOutputCapabilities.DetectForStdout();
+                config.Settings.Console = AnsiConsole.Create(new AnsiConsoleSettings
+                {
+                    Ansi = useStdoutColor ? AnsiSupport.Yes : AnsiSupport.No,
+                    ColorSystem = useStdoutColor ? ColorSystemSupport.Standard : ColorSystemSupport.NoColors,
+                    Out = new AnsiConsoleOutput(Console.Out),
+                    Enrichment = new ProfileEnrichment { UseDefaultEnrichers = false },
+                });
+
                 _ = config.UseStrictParsing();
                 _ = config.SetApplicationName("RanaTextTool")
                     .SetApplicationVersion(GetAppVersion());

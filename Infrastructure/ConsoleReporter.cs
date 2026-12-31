@@ -68,6 +68,9 @@ public sealed class ConsoleReporter : IUserOutput
             Ansi = useColor ? AnsiSupport.Yes : AnsiSupport.No,
             ColorSystem = useColor ? ColorSystemSupport.Standard : ColorSystemSupport.NoColors,
             Out = new AnsiConsoleOutput(error),
+            // 禁用 Spectre 的 CI 环境探测：GitHub Actions 等环境的默认 enricher 会覆盖上方
+            // 显式设置的 ANSI／链接能力，导致同一份输出在 CI 与本地行为不一致。
+            Enrichment = new ProfileEnrichment { UseDefaultEnrichers = false },
         });
 
         // 一条事件必须占一个物理行：固定宽度避免 Spectre 按默认终端宽度折行。

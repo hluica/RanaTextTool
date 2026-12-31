@@ -24,4 +24,11 @@ public static class ConsoleOutputCapabilities
             Console.IsErrorRedirected,
             Environment.GetEnvironmentVariable("NO_COLOR"),
             Environment.GetEnvironmentVariable("TERM"));
+
+    /// <summary>按当前 stdout 的终端与 NO_COLOR／TERM 环境判断是否启用颜色（帮助输出使用）。</summary>
+    public static bool DetectForStdout()
+        => ShouldUseColor(
+            Console.IsOutputRedirected,
+            Environment.GetEnvironmentVariable("NO_COLOR"),
+            Environment.GetEnvironmentVariable("TERM"));
 }

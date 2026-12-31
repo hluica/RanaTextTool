@@ -37,6 +37,32 @@ public class CliIntegrationTests
     }
 
     [Fact]
+    public async Task RedirectedOutput_StaysPlainText_UnderGitHubActionsEnvironment()
+    {
+        using var temp = new TempDirectory();
+        temp.WriteFile("note.txt", "  a  \n");
+        var environment = new Dictionary<string, string>
+        {
+            ["GITHUB_ACTIONS"] = "true",
+            ["CI"] = "true",
+            ["TERM"] = "xterm-256color",
+        };
+
+        CliResult normalize = await RunCliAsync(temp.Path, environment, "normalize", "note.txt");
+
+        Assert.Equal(0, normalize.ExitCode);
+        Assert.DoesNotContain('\u001b', normalize.StderrText);
+        Assert.Contains("[OK] note.txt -> note.normalized.txt", normalize.StderrText);
+        Assert.Contains("[SUCCESS] 完成：", normalize.StderrText);
+
+        CliResult help = await RunCliAsync(temp.Path, environment, "normalize", "--help");
+
+        Assert.Equal(0, help.ExitCode);
+        Assert.DoesNotContain('\u001b', help.StdoutText);
+        Assert.Contains("--decode <ENC>", help.StdoutText);
+    }
+
+    [Fact]
     public async Task Diff_GoesToStdoutAsRawUtf8NoBomLf_AndDoesNotWriteText()
     {
         using var temp = new TempDirectory();
@@ -361,6 +387,18 @@ public class CliIntegrationTests
     }
 
     private static async Task<CliResult> RunCliAsync(string workingDirectory, params string[] arguments)
+        => await RunCliCoreAsync(workingDirectory, null, arguments);
+
+    private static async Task<CliResult> RunCliAsync(
+        string workingDirectory,
+        IReadOnlyDictionary<string, string> extraEnvironment,
+        params string[] arguments)
+        => await RunCliCoreAsync(workingDirectory, extraEnvironment, arguments);
+
+    private static async Task<CliResult> RunCliCoreAsync(
+        string workingDirectory,
+        IReadOnlyDictionary<string, string>? extraEnvironment,
+        string[] arguments)
     {
         string dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
         string runtimeTemp = Path.Combine(workingDirectory, ".ranatexttool-runtime-temp");
@@ -378,6 +416,14 @@ public class CliIntegrationTests
         startInfo.Environment["TMP"] = runtimeTemp;
         startInfo.Environment["TEMP"] = runtimeTemp;
         startInfo.Environment["RANATEXTTOOL_BACKUP_ROOT"] = Path.Combine(runtimeTemp, "backup-root");
+        if (extraEnvironment is not null)
+        {
+            foreach (KeyValuePair<string, string> pair in extraEnvironment)
+            {
+                startInfo.Environment[pair.Key] = pair.Value;
+            }
+        }
+
         startInfo.ArgumentList.Add(CliAssembly);
         foreach (string argument in arguments)
         {
