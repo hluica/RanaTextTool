@@ -179,13 +179,13 @@ with archive:
 
     required_packages = {
         'DiffPlex': '1.9.0',
-        'Microsoft.Extensions.DependencyInjection': '10.0.14',
-        'Microsoft.Extensions.DependencyInjection.Abstractions': '10.0.14',
+        'Microsoft.Extensions.DependencyInjection': '11.0.1',
+        'Microsoft.Extensions.DependencyInjection.Abstractions': '11.0.1',
         'NaturalSort.Extension': '4.4.1',
         'OpenccNetLib': '1.8.0',
-        'Spectre.Console': '0.57.2',
-        'Spectre.Console.Ansi': '0.57.2',
-        'Spectre.Console.Cli': '0.57.2',
+        'Spectre.Console': '0.58.0',
+        'Spectre.Console.Ansi': '0.58.0',
+        'Spectre.Console.Cli': '0.58.0',
         'System.Formats.Cbor': '8.0.2',
         'ZstdSharp.Port': '0.9.1',
         'RanaTextTool': expected_version,

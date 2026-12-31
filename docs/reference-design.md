@@ -1,6 +1,6 @@
 # RanaTextTool 设计文档
 
-> 当前版本：2.15.0  
+> 当前版本：2.16.0  
 > 本文档描述当前 `.NET 10` 实现的架构、行为契约和主要设计；安装与日常使用见 [README](../README.md)。  
 
 ## 1. 项目定位
@@ -36,19 +36,19 @@ RanaTextTool 是一个批量文本规范化与本地简繁转换命令行工具�
 | `PackAsTool` / `ToolCommandName` | `true` / `RanaTextTool` | 可安装为 dotnet global tool。 |
 | `PackageOutputPath` | `./nupkg` | 打包输出位置。 |
 | `PackageReadmeFile` | `README.md` | 包内包含自述文件。 |
-| `Version` | `2.15.0` | 当前发布版本。 |
+| `Version` | `2.16.0` | 当前发布版本。 |
 | `IncludeSourceRevisionInInformationalVersion` | `false` | `--version` 只显示干净版本号。 |
 | `ServerGarbageCollection` / `ConcurrentGarbageCollection` | `true` / `true` | 服务型和并发 GC。 |
-| `DefaultItemExcludes` | 追加 `tests/**` | 测试项目源码不进入主项目编译。 |
-| 解决方案文件 | 不创建 `.slnx` | 直接构建和打包根目录的 `csproj`。 |
+| `DefaultItemExcludes` | 追加 `tests/**`、`.docs-local/**`、`.dotnet-cli-home/**`、`.nuget/**`、`nupkg/**` | 测试项目源码与仅本地目录不进入主项目编译与打包。 |
+| 解决方案文件 | `RanaTextTool.slnx` | 组织主工程与测试工程；CI 使用解决方案还原、构建与测试。 |
 
 当前包引用：
 
 | 依赖 | 版本 | 用途 |
 | --- | --- | --- |
-| `Spectre.Console` | 0.57.2 | 终端输出与帮助渲染。 |
-| `Spectre.Console.Cli` | 0.57.2 | 命令、参数与设置绑定。 |
-| `Microsoft.Extensions.DependencyInjection` | 10.0.14 | 组合根依赖注入。 |
+| `Spectre.Console` | 0.58.0 | 终端输出与帮助渲染。 |
+| `Spectre.Console.Cli` | 0.58.0 | 命令、参数与设置绑定。 |
+| `Microsoft.Extensions.DependencyInjection` | 11.0.1 | 组合根依赖注入。 |
 | `NaturalSort.Extension` | 4.4.1 | 目录扫描自然排序。 |
 | `DiffPlex` | 1.9.0（Apache-2.0） | 行级差异计算与 unified diff 渲染。 |
 | `OpenccNetLib` | 1.8.0（代码 MIT；内嵌 OpenCC 词库 Apache-2.0） | 本地简繁转换；词典内嵌，不依赖外部词典文件。 |
@@ -60,7 +60,8 @@ OpenccNetLib 的传递依赖 `System.Formats.Cbor` 8.0.2、`ZstdSharp.Port` 0.9.
 常用命令：
 
 ```bash
-dotnet build RanaTextTool.csproj
+dotnet restore RanaTextTool.slnx --locked-mode
+dotnet build RanaTextTool.slnx
 dotnet test tests/RanaTextTool.Tests/RanaTextTool.Tests.csproj
 dotnet pack RanaTextTool.csproj
 ```
@@ -662,3 +663,9 @@ ConvertCommand + ConvertSettings
 ## 20. 逗号与间隔号省略号规则（2.15.0）
 
 2.15.0 扩展 `replace` 模块的省略号规则：在 `.`、`。`、`．` 之外，半角逗号（`,`，U+002C）、全角逗号（`，`，U+FF0C）与间隔号（`·`，U+00B7）也作为触发字符；六种字符任意混合且连续两个及以上时整体替换为 `……`。单个 `,`、`，`、`·` 与已有省略号保持不变，序列仍不跨行。新增 2 个 `replace` 测试，总数 241；同步更新 README 与本节。
+
+---
+
+## 21. 依赖升级（2.16.0）
+
+2.16.0 仅升级依赖并同步锁文件：运行时依赖 `Spectre.Console` 与 `Spectre.Console.Cli` 升级到 0.58.0，`Microsoft.Extensions.DependencyInjection` 升级到 11.0.1；测试依赖 `coverlet.collector` 升级到 10.1.1、`Microsoft.NET.Test.Sdk` 升级到 18.13.0、`xunit.runner.visualstudio` 升级到 4.0.2。行为与 2.15.0 保持一致，当前测试总数为 242。
