@@ -14,7 +14,7 @@ public class CliIntegrationTests
         CliResult result = await RunCliAsync(temp.Path, "--version");
 
         Assert.Equal(0, result.ExitCode);
-        Assert.Equal("2.15.0", result.StdoutText.Trim());
+        Assert.Equal("2.16.0", result.StdoutText.Trim());
         Assert.Equal(string.Empty, result.StderrText);
     }
 
