@@ -296,9 +296,9 @@ public class CliIntegrationTests
             temp.Path, "normalize", "src", "--recursive", "--in-place");
 
         Assert.Equal(0, result.ExitCode);
-        int one = result.StderrText.IndexOf("[OK] src/file1.txt", StringComparison.Ordinal);
-        int two = result.StderrText.IndexOf("[OK] src/file2.txt", StringComparison.Ordinal);
-        int ten = result.StderrText.IndexOf("[OK] src/file10.txt", StringComparison.Ordinal);
+        int one = result.StderrText.IndexOf("[OK] " + Path.Combine("src", "file1.txt"), StringComparison.Ordinal);
+        int two = result.StderrText.IndexOf("[OK] " + Path.Combine("src", "file2.txt"), StringComparison.Ordinal);
+        int ten = result.StderrText.IndexOf("[OK] " + Path.Combine("src", "file10.txt"), StringComparison.Ordinal);
         Assert.True(one >= 0 && one < two && two < ten, result.StderrText);
         Assert.Equal("one\n", File.ReadAllText(temp.FileName("src/file1.txt")));
         Assert.Equal("two\n", File.ReadAllText(temp.FileName("src/file2.txt")));

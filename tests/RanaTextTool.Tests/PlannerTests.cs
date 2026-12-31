@@ -93,7 +93,8 @@ public class PlannerTests
             ["note.txt"] = "note.normalized.txt",
             ["archive.tar.gz"] = "archive.tar.normalized.gz",
             [".bashrc"] = ".bashrc.normalized",
-            ["trail."] = "trail.normalized.",
+            // Windows 的 Path.GetFullPath 会去掉结尾的点，POSIX 保留。
+            ["trail."] = OperatingSystem.IsWindows() ? "trail.normalized" : "trail.normalized.",
         };
 
         foreach (string name in names)
@@ -321,12 +322,21 @@ public class PlannerTests
     {
         if (OperatingSystem.IsWindows())
         {
-            Assert.Fail("This test suite creates hard links through libc and runs on Unix only.");
+            bool created = CreateHardLinkWindows(destination, source, IntPtr.Zero);
+            Assert.True(created, "Failed to create hard link.");
+            return;
         }
 
         int result = Link(source, destination);
         Assert.True(result == 0, "Failed to create hard link.");
     }
+
+    [DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLinkWindows(
+        string lpFileName,
+        string lpExistingFileName,
+        IntPtr lpSecurityAttributes);
 
     [DllImport("libc", EntryPoint = "link", SetLastError = true)]
     private static extern int Link(
