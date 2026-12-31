@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>RanaTextTool</ToolCommandName>
+    <PackageOutputPath>./nupkg</PackageOutputPath>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Description>批量规范化文本文件并执行完全本地的简繁转换：空白与不可视字符清理、全角字母数字转半角、符号、省略号与连续百分号替换、简繁双向转换、行区间、编码保持和 diff 预览。</Description>
+
+    <Version>2.15.0</Version>
+    <PackageId>RanaTextTool</PackageId>
+    <Authors>hluica</Authors>
+    <PackageProjectUrl>https://github.com/hluica/RanaTextTool</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/hluica/RanaTextTool.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageTags>text;normalize;convert;chinese;simplified;traditional;cli;dotnet-tool</PackageTags>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;.docs-local/**;.dotnet-cli-home/**;.nuget/**;nupkg/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RanaTextTool.Tests" />
+    <None Include="LICENSE" Pack="true" PackagePath="/" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
+    <None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DiffPlex" Version="1.9.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
+    <PackageReference Include="NaturalSort.Extension" Version="4.4.1" />
+    <PackageReference Include="OpenccNetLib" Version="1.8.0" ExcludeAssets="contentFiles" />
+    <PackageReference Include="Spectre.Console" Version="0.57.2" />
+    <PackageReference Include="Spectre.Console.Cli" Version="0.57.2" />
+  </ItemGroup>
+
+</Project>

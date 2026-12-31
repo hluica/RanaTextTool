@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RanaTextTool.csproj" />
+  <Project Path="tests/RanaTextTool.Tests/RanaTextTool.Tests.csproj" />
+</Solution>

@@ -1,0 +1,16 @@
+# Normalize line endings to LF in the repository.
+* text=auto
+
+# Shell scripts are executed by bash on Linux runners and must stay LF.
+*.sh text eol=lf
+
+# Keep GitHub workflow and configuration files LF as well.
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Binary files.
+*.nupkg binary
+*.snupkg binary
+*.png binary
+*.ico binary
+*.zip binary

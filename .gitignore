@@ -1,0 +1,76 @@
+# Build outputs
+[Bb]in/
+[Oo]bj/
+artifacts/
+TestResults/
+*.binlog
+*.trx
+coverage*.json
+coverage*.xml
+coverage*.info
+*.coverage
+*.coveragexml
+
+# NuGet packages and local caches
+*.nupkg
+*.snupkg
+nupkg/
+**/[Pp]ackages/*
+.nuget/
+project.lock.json
+
+# Local-only development directories (never publish)
+.docs-local/
+.dotnet-cli-home/
+.dotnet/
+.tmp-*/
+.local/
+
+# IDE and user-specific files
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.rsuser
+*.userprefs
+*.DotSettings.user
+*.[Rr]e[Ss]harper
+_ReSharper*/
+.cr/personal
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs and temporaries
+*.log
+*.tmp
+*.tmp_proj
+*.pdb
+*.ilk
+*.ipdb
+*.pgc
+*.pgd
+*.rsp
+*.Cache
+*.svclog
+*.vspscc
+*.vssscc
+*.scc
+
+# Python tooling
+__pycache__/
+*.pyc
+
+# Publish outputs
+publish/
+*.pubxml
+*.publishproj
+*.azurePubxml
+PublishScripts/
+
+# Node tools (if added later)
+node_modules/
