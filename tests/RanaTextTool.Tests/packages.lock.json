@@ -100,10 +100,10 @@
       },
       "Spectre.Console.Cli": {
         "type": "Transitive",
-        "resolved": "0.57.2",
-        "contentHash": "EAiwpJXAAvhyyzH6hljVo7z19ahG7WM+zViKEHtUagyPymYfJrsainXDOHzUakBHj6VYEpuaqPAShgqvs1N9aQ==",
+        "resolved": "0.58.0",
+        "contentHash": "dRsXeeVkPfTZrmHEVvs33UwReH+krIIfu6v8R9/vpYw7vt09ePPK5EaDqZ0W0velVbPUyLOnYsX7llPWeQ54CQ==",
         "dependencies": {
-          "Spectre.Console": "0.57.2"
+          "Spectre.Console": "0.58.0"
         }
       },
       "System.Formats.Cbor": {
@@ -164,7 +164,7 @@
           "NaturalSort.Extension": "[4.4.1, )",
           "OpenccNetLib": "[1.8.0, )",
           "Spectre.Console": "[0.58.0, )",
-          "Spectre.Console.Cli": "[0.57.2, )"
+          "Spectre.Console.Cli": "[0.58.0, )"
         }
       }
     }
