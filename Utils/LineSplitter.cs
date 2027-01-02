@@ -26,8 +26,8 @@ public static class LineSplitter
                 }
 
                 lines.Add(new LinePart(
-                    text.Substring(start, index - start),
-                    text.Substring(index, endingEnd - index)));
+                    text[start..index],
+                    text[index..endingEnd]));
                 start = endingEnd;
                 index = endingEnd;
             }
@@ -39,7 +39,7 @@ public static class LineSplitter
 
         if (start < text.Length)
         {
-            lines.Add(new LinePart(text.Substring(start), string.Empty));
+            lines.Add(new LinePart(text[start..], string.Empty));
         }
 
         return lines;

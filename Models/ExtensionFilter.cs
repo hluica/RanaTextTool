@@ -37,14 +37,9 @@ public static class ExtensionFilter
                 continue;
             }
 
-            extensions.Add(normalized.StartsWith('.') ? normalized : "." + normalized);
+            _ = extensions.Add(normalized.StartsWith('.') ? normalized : "." + normalized);
         }
 
-        if (extensions.Count == 0)
-        {
-            throw new UsageException("扩展名列表不能为空。");
-        }
-
-        return extensions;
+        return extensions.Count == 0 ? throw new UsageException("扩展名列表不能为空。") : (IReadOnlySet<string>)extensions;
     }
 }

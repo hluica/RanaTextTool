@@ -26,23 +26,17 @@ public sealed class FilePermissionService : IFilePermissionService
         return new FilePermissionStatus(canReadUnix, canWriteUnix);
     }
 
-    public IFilePermissionGrant Grant(string path, bool needRead, bool needWrite)
-    {
-        if (!needRead && !needWrite)
-        {
-            return NoOpPermissionGrant.Instance;
-        }
-
-        return OperatingSystem.IsWindows()
+    public IFilePermissionGrant Grant(string path, bool needRead, bool needWrite) => !needRead && !needWrite
+            ? NoOpPermissionGrant.Instance
+            : OperatingSystem.IsWindows()
             ? GrantOnWindows(path, needRead, needWrite)
             : GrantOnUnix(path, needRead, needWrite);
-    }
 
     [UnsupportedOSPlatform("windows")]
     private static IFilePermissionGrant GrantOnUnix(string path, bool needRead, bool needWrite)
     {
-        UnixFileMode originalMode = File.GetUnixFileMode(path);
-        UnixFileMode elevatedMode = originalMode;
+        var originalMode = File.GetUnixFileMode(path);
+        var elevatedMode = originalMode;
         if (needRead)
         {
             elevatedMode |= UnixFileMode.UserRead;
@@ -64,12 +58,7 @@ public sealed class FilePermissionService : IFilePermissionService
         {
             bool readStillDenied = needRead && UnixMetadataNative.TryCheckAccess(path, write: false) == false;
             bool writeStillDenied = needWrite && UnixMetadataNative.TryCheckAccess(path, write: true) == false;
-            if (readStillDenied || writeStillDenied)
-            {
-                throw new UnauthorizedAccessException("补充文件所有者读写权限后仍被 ACL 或系统策略拒绝");
-            }
-
-            return grant;
+            return readStillDenied || writeStillDenied ? throw new UnauthorizedAccessException("补充文件所有者读写权限后仍被 ACL 或系统策略拒绝") : (IFilePermissionGrant)grant;
         }
         catch
         {
@@ -80,7 +69,7 @@ public sealed class FilePermissionService : IFilePermissionService
 
     private static IFilePermissionGrant GrantOnWindows(string path, bool needRead, bool needWrite)
     {
-        FileAttributes originalAttributes = File.GetAttributes(path);
+        var originalAttributes = File.GetAttributes(path);
         byte[]? originalAcl = WindowsAcl.TryCapture(path);
         bool clearedReadOnly = false;
         bool changedAcl = false;
@@ -135,15 +124,7 @@ public sealed class FilePermissionService : IFilePermissionService
         }
     }
 
-    private static bool IsSatisfiedOnWindows(string path, bool needRead, bool needWrite)
-    {
-        if (needRead && CanOpenOnWindows(path, FileAccess.Read) == false)
-        {
-            return false;
-        }
-
-        return !needWrite || CanOpenOnWindows(path, FileAccess.Write) != false;
-    }
+    private static bool IsSatisfiedOnWindows(string path, bool needRead, bool needWrite) => (!needRead || CanOpenOnWindows(path, FileAccess.Read) != false) && (!needWrite || CanOpenOnWindows(path, FileAccess.Write) != false);
 
     private static bool? CanOpenOnWindows(string path, FileAccess access)
     {
@@ -221,8 +202,8 @@ public sealed class FilePermissionService : IFilePermissionService
 
     private static void SetReadOnly(string path, bool readOnly)
     {
-        FileAttributes current = File.GetAttributes(path);
-        FileAttributes target = readOnly
+        var current = File.GetAttributes(path);
+        var target = readOnly
             ? current | FileAttributes.ReadOnly
             : current & ~FileAttributes.ReadOnly;
         if (target != current)

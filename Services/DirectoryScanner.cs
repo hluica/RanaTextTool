@@ -39,14 +39,14 @@ public sealed class DirectoryScanner
         List<string> files;
         try
         {
-            files = Directory.EnumerateFiles(directory, "*", options).ToList();
+            files = [.. Directory.EnumerateFiles(directory, "*", options)];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return;
         }
 
-        IEnumerable<(string Path, string Name)> fileCandidates = files
+        var fileCandidates = files
             .Select(f => (Path: f, Name: Path.GetFileName(f)));
 
         foreach ((string file, string name) in SortNatural(fileCandidates))
@@ -76,14 +76,14 @@ public sealed class DirectoryScanner
         List<string> subdirectories;
         try
         {
-            subdirectories = Directory.EnumerateDirectories(directory, "*", options).ToList();
+            subdirectories = [.. Directory.EnumerateDirectories(directory, "*", options)];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return;
         }
 
-        IEnumerable<(string Path, string Name)> subdirectoryCandidates = subdirectories
+        var subdirectoryCandidates = subdirectories
             .Select(d => (Path: d, Name: Path.GetFileName(d)))
             .Where(d => !d.Name.StartsWith('.') && !SkipDirNames.Contains(d.Name))
             .Where(d => !IsReparsePoint(d.Path));
@@ -95,12 +95,9 @@ public sealed class DirectoryScanner
     }
 
     private static IEnumerable<(string Path, string Name)> SortNatural(
-        IEnumerable<(string Path, string Name)> entries)
-    {
-        return entries
+        IEnumerable<(string Path, string Name)> entries) => entries
             .OrderBy(e => e.Name, NaturalComparer)
             .ThenBy(e => e.Name, StringComparer.Ordinal);
-    }
 
     private static bool IsReparsePoint(string path)
     {

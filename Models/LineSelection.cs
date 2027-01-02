@@ -11,14 +11,11 @@ public sealed record LineSelection(
     {
         bool hasIncludes = includes is { Count: > 0 };
         bool hasExcludes = excludes is { Count: > 0 };
-        if (!hasIncludes && !hasExcludes)
-        {
-            return null;
-        }
-
-        return new LineSelection(
-            includes ?? Array.Empty<LineRange>(),
-            excludes ?? Array.Empty<LineRange>());
+        return !hasIncludes && !hasExcludes
+            ? null
+            : new LineSelection(
+            includes ?? [],
+            excludes ?? []);
     }
 
     /// <summary>返回合并、裁剪后的 1 起算闭区间集合，排除优先于包含。</summary>
@@ -26,13 +23,13 @@ public sealed record LineSelection(
     {
         if (lineCount <= 0)
         {
-            return Array.Empty<(int Low, int High)>();
+            return [];
         }
 
         var baseIntervals = new List<(int Low, int High)>();
         if (Includes.Count > 0)
         {
-            foreach (LineRange range in Includes)
+            foreach (var range in Includes)
             {
                 if (range.Resolve(lineCount) is { } resolved)
                 {
@@ -46,7 +43,7 @@ public sealed record LineSelection(
         }
 
         var holes = new List<(int Low, int High)>();
-        foreach (LineRange range in Excludes)
+        foreach (var range in Excludes)
         {
             if (range.Resolve(lineCount) is { } resolved)
             {
@@ -54,13 +51,8 @@ public sealed record LineSelection(
             }
         }
 
-        List<(int Low, int High)> mergedBase = Merge(baseIntervals);
-        if (holes.Count == 0)
-        {
-            return mergedBase;
-        }
-
-        return Subtract(mergedBase, Merge(holes));
+        var mergedBase = Merge(baseIntervals);
+        return holes.Count == 0 ? mergedBase : Subtract(mergedBase, Merge(holes));
     }
 
     private static List<(int Low, int High)> Merge(IEnumerable<(int Low, int High)> intervals)
@@ -72,8 +64,8 @@ public sealed record LineSelection(
         {
             if (merged.Count > 0 && (long)low <= (long)merged[^1].High + 1L)
             {
-                var last = merged[^1];
-                merged[^1] = (last.Low, Math.Max(last.High, high));
+                var (Low, High) = merged[^1];
+                merged[^1] = (Low, Math.Max(High, high));
             }
             else
             {

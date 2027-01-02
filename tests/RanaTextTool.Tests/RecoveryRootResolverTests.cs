@@ -1,5 +1,6 @@
 using RanaTextTool.Models;
 using RanaTextTool.Services;
+using RanaTextTool.Services.Recovery;
 
 namespace RanaTextTool.Tests;
 
@@ -60,15 +61,7 @@ public class RecoveryRootResolverTests
     {
         using var temp = new TempDirectory();
         string profile = Path.Combine(temp.Path, "home");
-        string? GetFolder(Environment.SpecialFolder folder)
-        {
-            if (folder == Environment.SpecialFolder.LocalApplicationData)
-            {
-                throw new PlatformNotSupportedException();
-            }
-
-            return profile;
-        }
+        string? GetFolder(Environment.SpecialFolder folder) => folder == Environment.SpecialFolder.LocalApplicationData ? throw new PlatformNotSupportedException() : profile;
 
         string resolved = RecoveryRootResolver.Resolve(null, GetFolder);
 
@@ -82,7 +75,7 @@ public class RecoveryRootResolverTests
     {
         using var temp = new TempDirectory();
 
-        RecoveryException error = Assert.Throws<RecoveryException>(
+        var error = Assert.Throws<RecoveryException>(
             () => RecoveryRootResolver.Resolve(configured, Folders(temp.FileName("local"), temp.FileName("home"))));
 
         Assert.Contains("RANATEXTTOOL_BACKUP_ROOT", error.Message);
@@ -91,7 +84,7 @@ public class RecoveryRootResolverTests
     [Fact]
     public void MissingAllLocations_IsRejectedWithGuidance()
     {
-        RecoveryException error = Assert.Throws<RecoveryException>(
+        var error = Assert.Throws<RecoveryException>(
             () => RecoveryRootResolver.Resolve(null, Folders(null, "relative/home")));
 
         Assert.Contains("RANATEXTTOOL_BACKUP_ROOT", error.Message);

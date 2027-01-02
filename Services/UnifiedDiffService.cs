@@ -16,19 +16,15 @@ namespace RanaTextTool.Services;
 /// </summary>
 public sealed class UnifiedDiffService : IUnifiedDiffService
 {
-    private const int ContextLines = 3;
+    private const int CONTEXT_LINES = 3;
 
     private static readonly IChunker Chunker = new EncodedLineChunker();
-    private static readonly UnidiffRenderer Renderer = new(Differ.Instance, ContextLines);
+    private static readonly UnidiffRenderer Renderer = new(Differ.Instance, CONTEXT_LINES);
 
     public string Format(string label, string before, string after)
     {
-        List<string> oldLines = LineSplitter.Split(before)
-            .Select(line => TextSemantics.EscapeForDiff(line.Content))
-            .ToList();
-        List<string> newLines = LineSplitter.Split(after)
-            .Select(line => TextSemantics.EscapeForDiff(line.Content))
-            .ToList();
+        List<string> oldLines = [.. LineSplitter.Split(before).Select(line => TextSemantics.EscapeForDiff(line.Content))];
+        List<string> newLines = [.. LineSplitter.Split(after).Select(line => TextSemantics.EscapeForDiff(line.Content))];
 
         if (oldLines.SequenceEqual(newLines, StringComparer.Ordinal))
         {
@@ -37,7 +33,7 @@ public sealed class UnifiedDiffService : IUnifiedDiffService
 
         // DiffPlex 的默认 LineChunker 会把「末尾换行后的空串」当成额外一行；
         // 因此把已经拆好的行数组包装成带计数的无歧义编码，再交给同一个 Differ。
-        DiffResult result = Differ.Instance.CreateDiffs(
+        var result = Differ.Instance.CreateDiffs(
             EncodeLines(oldLines),
             EncodeLines(newLines),
             ignoreWhiteSpace: false,
@@ -80,16 +76,11 @@ public sealed class UnifiedDiffService : IUnifiedDiffService
 
             if (count == 0)
             {
-                return Array.Empty<string>();
+                return [];
             }
 
             string[] lines = text[(delimiter + 1)..].Split('\n');
-            if (lines.Length != count)
-            {
-                throw new InvalidOperationException("Encoded diff line count mismatch.");
-            }
-
-            return lines;
+            return lines.Length != count ? throw new InvalidOperationException("Encoded diff line count mismatch.") : (IReadOnlyList<string>)lines;
         }
     }
 }

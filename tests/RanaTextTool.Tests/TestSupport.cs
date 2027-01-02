@@ -10,15 +10,7 @@ internal static class TestData
     public static NormalizationModules Modules(params string[] groups)
         => NormalizationModules.FromOptionGroups(groups);
 
-    public static LineRange Range(string text)
-    {
-        if (!LineRange.TryParse(text, out LineRange? range, out string? error))
-        {
-            throw new InvalidOperationException(error);
-        }
-
-        return range!;
-    }
+    public static LineRange Range(string text) => !LineRange.TryParse(text, out var range, out string? error) ? throw new InvalidOperationException(error) : range!;
 
     public static string Repeat(string value, int count)
         => string.Concat(Enumerable.Repeat(value, count));
@@ -29,7 +21,7 @@ internal sealed class TempDirectory : IDisposable
     public TempDirectory()
     {
         Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ranatexttool-tests-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Path);
+        _ = Directory.CreateDirectory(Path);
     }
 
     public string Path { get; }
@@ -46,7 +38,7 @@ internal sealed class TempDirectory : IDisposable
         string? directory = System.IO.Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(directory))
         {
-            Directory.CreateDirectory(directory);
+            _ = Directory.CreateDirectory(directory);
         }
 
         File.WriteAllBytes(path, bytes);

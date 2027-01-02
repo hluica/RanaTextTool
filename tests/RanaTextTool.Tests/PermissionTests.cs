@@ -38,9 +38,9 @@ public class PermissionTests
         string input = temp.WriteFile("a.txt", "  x  \n");
         File.SetUnixFileMode(input, UnixFileMode.None);
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input);
+        var request = Request(input);
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Skipped);
         Assert.Equal(0, summary.Updated);
@@ -65,9 +65,9 @@ public class PermissionTests
         string input = temp.WriteFile("a.txt", "  x  \n");
         File.SetUnixFileMode(input, UnixFileMode.None);
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { Force = true };
+        var request = Request(input) with { Force = true };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         string destination = temp.FileName("a.normalized.txt");
         Assert.Equal(1, summary.Updated);
@@ -90,9 +90,9 @@ public class PermissionTests
         string input = temp.WriteFile("a.txt", "  x  \n");
         File.SetUnixFileMode(input, UnixFileMode.None);
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { InPlace = true, Force = true };
+        var request = Request(input) with { InPlace = true, Force = true };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Updated);
         Assert.Empty(output.Errors);
@@ -113,9 +113,9 @@ public class PermissionTests
         string input = temp.WriteFile("a.txt", "x\n");
         File.SetUnixFileMode(input, UnixFileMode.None);
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { InPlace = true, Force = true };
+        var request = Request(input) with { InPlace = true, Force = true };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Unchanged);
         Assert.Empty(output.Errors);
@@ -134,9 +134,9 @@ public class PermissionTests
         string input = temp.WriteFile("a.txt", "  x  \n");
         File.SetAttributes(input, File.GetAttributes(input) | FileAttributes.ReadOnly);
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { InPlace = true };
+        var request = Request(input) with { InPlace = true };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Skipped);
         Assert.Empty(output.Errors);
@@ -160,9 +160,9 @@ public class PermissionTests
         string input = temp.WriteFile("a.txt", "  x  \n");
         File.SetAttributes(input, File.GetAttributes(input) | FileAttributes.ReadOnly);
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { InPlace = true, Force = true };
+        var request = Request(input) with { InPlace = true, Force = true };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Updated);
         Assert.Empty(output.Errors);

@@ -167,7 +167,7 @@ public static class Program
             result.Add(args[i]);
         }
 
-        return result.ToArray();
+        return [.. result];
     }
 
     private static bool AreFuckArgumentsValid(string[] args)

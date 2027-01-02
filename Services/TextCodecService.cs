@@ -20,33 +20,22 @@ public sealed class TextCodecService : ITextCodecService
     private static readonly UTF32Encoding StrictUtf32Le = new(bigEndian: false, byteOrderMark: false, throwOnInvalidCharacters: true);
     private static readonly UTF32Encoding StrictUtf32Be = new(bigEndian: true, byteOrderMark: false, throwOnInvalidCharacters: true);
 
-    static TextCodecService()
-    {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
+    static TextCodecService() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     public bool LooksBinary(byte[] data)
     {
         ReadOnlySpan<byte> head = data.AsSpan(0, Math.Min(data.Length, 8192));
 
-        if (HasAnyBom(head))
-        {
-            return false;
-        }
-
-        return head.IndexOf((byte)0) >= 0;
+        return !HasAnyBom(head) && head.IndexOf((byte)0) >= 0;
     }
 
-    public void ValidateEncodingName(string name)
-    {
-        ResolveExplicitCodec(name, ReadOnlySpan<byte>.Empty);
-    }
+    public void ValidateEncodingName(string name) => ResolveExplicitCodec(name, []);
 
     public DecodedDocument Decode(byte[] data, string? explicitEncoding)
     {
         if (explicitEncoding is not null)
         {
-            ExplicitCodec spec = ResolveExplicitCodec(explicitEncoding, data);
+            var spec = ResolveExplicitCodec(explicitEncoding, data);
             int bomLength = spec.BomLength;
 
             try
@@ -61,7 +50,7 @@ public sealed class TextCodecService : ITextCodecService
             }
         }
 
-        if (TryDecodeWithBom(data, out DecodedDocument? bomDocument, out string? bomError))
+        if (TryDecodeWithBom(data, out var bomDocument, out string? bomError))
         {
             return bomDocument!;
         }
@@ -83,7 +72,7 @@ public sealed class TextCodecService : ITextCodecService
 
         try
         {
-            Encoding gb18030 = GetStrictCodePage("gb18030");
+            var gb18030 = GetStrictCodePage("gb18030");
             string text = gb18030.GetString(data);
             return new DecodedDocument(text, gb18030, [], "gb18030");
         }
@@ -96,7 +85,7 @@ public sealed class TextCodecService : ITextCodecService
 
     public byte[] Encode(DecodedDocument document, string text, string? encodeEncoding = null)
     {
-        ExplicitCodec output = encodeEncoding is null
+        var output = encodeEncoding is null
             ? new ExplicitCodec(document.Encoding, document.Bom, document.Bom.Length, document.EncodingName)
             : ResolveOutputCodec(encodeEncoding, document);
 
@@ -127,29 +116,20 @@ public sealed class TextCodecService : ITextCodecService
         document = null;
         error = null;
 
-        if (data.AsSpan().StartsWith(Utf32LeBom))
+        (byte[] Bom, Encoding Encoding, string Name)[] candidates =
+        [
+            (Utf32LeBom, StrictUtf32Le, "utf-32-le"),
+            (Utf32BeBom, StrictUtf32Be, "utf-32-be"),
+            (Utf8Bom, StrictUtf8, "utf-8"),
+            (Utf16LeBom, StrictUtf16Le, "utf-16-le"),
+            (Utf16BeBom, StrictUtf16Be, "utf-16-be"),
+        ];
+        foreach (var (bom, encoding, name) in candidates)
         {
-            return DecodeBomCandidate(data, Utf32LeBom, StrictUtf32Le, "utf-32-le", out document, out error);
-        }
-
-        if (data.AsSpan().StartsWith(Utf32BeBom))
-        {
-            return DecodeBomCandidate(data, Utf32BeBom, StrictUtf32Be, "utf-32-be", out document, out error);
-        }
-
-        if (data.AsSpan().StartsWith(Utf8Bom))
-        {
-            return DecodeBomCandidate(data, Utf8Bom, StrictUtf8, "utf-8", out document, out error);
-        }
-
-        if (data.AsSpan().StartsWith(Utf16LeBom))
-        {
-            return DecodeBomCandidate(data, Utf16LeBom, StrictUtf16Le, "utf-16-le", out document, out error);
-        }
-
-        if (data.AsSpan().StartsWith(Utf16BeBom))
-        {
-            return DecodeBomCandidate(data, Utf16BeBom, StrictUtf16Be, "utf-16-be", out document, out error);
+            if (data.AsSpan().StartsWith(bom))
+            {
+                return DecodeBomCandidate(data, bom, encoding, name, out document, out error);
+            }
         }
 
         return false;
@@ -244,7 +224,7 @@ public sealed class TextCodecService : ITextCodecService
                 return new ExplicitCodec(StrictUtf32Be, bom ?? [], bom?.Length ?? 0, "utf-32-be");
             }
 
-            Encoding encoding = GetStrictCodePage(name);
+            var encoding = GetStrictCodePage(name);
             return new ExplicitCodec(encoding, [], 0, name);
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
@@ -257,7 +237,7 @@ public sealed class TextCodecService : ITextCodecService
     {
         // 输出编码的 BOM 规则沿用原编码：可在同编码之间保留原 BOM；换编码时不搬运旧 BOM。
         // utf-8-sig 是唯一的显式强制 BOM 名称。
-        ExplicitCodec resolved = ResolveExplicitCodec(rawName, document.Bom);
+        var resolved = ResolveExplicitCodec(rawName, document.Bom);
         bool keepsBom = NormalizeEncodingName(rawName) == "utf-8-sig"
             || resolved.Encoding.CodePage == document.Encoding.CodePage;
         return keepsBom ? resolved : resolved with { Bom = [] };
@@ -266,27 +246,16 @@ public sealed class TextCodecService : ITextCodecService
     private static string NormalizeEncodingName(string rawName)
     {
         string name = rawName.Trim().ToLowerInvariant().Replace('_', '-');
-        if (name.Length == 0)
-        {
-            throw new UsageException("编码名称不能为空。");
-        }
-
-        return name;
+        return name.Length == 0 ? throw new UsageException("编码名称不能为空。") : name;
     }
 
-    private static Encoding GetStrictCodePage(string name)
-    {
-        return Encoding.GetEncoding(name, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
-    }
+    private static Encoding GetStrictCodePage(string name) => Encoding.GetEncoding(name, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
 
-    private static bool HasAnyBom(ReadOnlySpan<byte> data)
-    {
-        return data.StartsWith(Utf32LeBom)
+    private static bool HasAnyBom(ReadOnlySpan<byte> data) => data.StartsWith(Utf32LeBom)
             || data.StartsWith(Utf32BeBom)
             || data.StartsWith(Utf8Bom)
             || data.StartsWith(Utf16LeBom)
             || data.StartsWith(Utf16BeBom);
-    }
 
     private sealed record ExplicitCodec(Encoding Encoding, byte[] Bom, int BomLength, string DisplayName);
 }

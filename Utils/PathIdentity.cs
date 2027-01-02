@@ -6,18 +6,11 @@ namespace RanaTextTool.Utils;
 /// </summary>
 public static class PathIdentity
 {
-    public static bool AreSameFile(string left, string right)
-    {
-        if (string.Equals(Path.TrimEndingDirectorySeparator(left), Path.TrimEndingDirectorySeparator(right),
-                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
-        {
-            return true;
-        }
-
-        return PlatformFileIdentity.TryGet(left, out FileIdentity leftId)
-            && PlatformFileIdentity.TryGet(right, out FileIdentity rightId)
-            && leftId == rightId;
-    }
+    public static bool AreSameFile(string left, string right) => string.Equals(Path.TrimEndingDirectorySeparator(left), Path.TrimEndingDirectorySeparator(right),
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
+            || (PlatformFileIdentity.TryGet(left, out var leftId)
+                && PlatformFileIdentity.TryGet(right, out var rightId)
+                && leftId == rightId);
 }
 
 public readonly record struct FileIdentity(ulong Device, ulong Inode);
@@ -47,7 +40,7 @@ public static partial class PlatformFileIdentity
         try
         {
             using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (GetFileInformationByHandle(stream.SafeFileHandle, out ByHandleFileInformation info))
+            if (GetFileInformationByHandle(stream.SafeFileHandle, out var info))
             {
                 identity = new FileIdentity(info.VolumeSerialNumber,
                     ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow);

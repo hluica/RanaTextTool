@@ -63,11 +63,11 @@ public class ConsoleReporterTests
     [Fact]
     public void Summary_FailureUsesErrorTag_AndColorDoesNotChangeText()
     {
-        const string failureSummary = "[ERROR] 完成：更新 1 个，无变化 0 个，跳过 0 个，失败 1 个。";
-        string plain = Capture(output => output.Summary(failureSummary), useColor: false);
-        string colored = Capture(output => output.Summary(failureSummary), useColor: true);
+        const string FAILURE_SUMMARY = "[ERROR] 完成：更新 1 个，无变化 0 个，跳过 0 个，失败 1 个。";
+        string plain = Capture(output => output.Summary(FAILURE_SUMMARY), useColor: false);
+        string colored = Capture(output => output.Summary(FAILURE_SUMMARY), useColor: true);
 
-        Assert.Equal(failureSummary + "\n", plain);
+        Assert.Equal(FAILURE_SUMMARY + "\n", plain);
         Assert.Contains('\u001b', colored);
         Assert.Equal(plain, StripAnsi(colored));
     }
@@ -146,8 +146,5 @@ public class ConsoleReporterTests
         bool isErrorRedirected,
         string? noColor,
         string? term,
-        bool expected)
-    {
-        Assert.Equal(expected, ConsoleOutputCapabilities.ShouldUseColor(isErrorRedirected, noColor, term));
-    }
+        bool expected) => Assert.Equal(expected, ConsoleOutputCapabilities.ShouldUseColor(isErrorRedirected, noColor, term));
 }

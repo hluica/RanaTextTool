@@ -18,7 +18,7 @@ public sealed class AtomicFileWriter(FileMetadataPreserver metadataPreserver) : 
         string? directory = Path.GetDirectoryName(destinationPath);
         if (!string.IsNullOrEmpty(directory))
         {
-            Directory.CreateDirectory(directory);
+            _ = Directory.CreateDirectory(directory);
         }
 
         string fileName = Path.GetFileName(destinationPath);
@@ -26,7 +26,7 @@ public sealed class AtomicFileWriter(FileMetadataPreserver metadataPreserver) : 
             directory ?? Directory.GetCurrentDirectory(),
             "." + fileName + "." + Guid.NewGuid().ToString("N") + ".tmp");
 
-        FileMetadataSnapshot? snapshot = preserveMetadata && modeSourcePath is not null
+        var snapshot = preserveMetadata && modeSourcePath is not null
             ? sourceMetadata ?? _metadataPreserver.Capture(modeSourcePath)
             : null;
 

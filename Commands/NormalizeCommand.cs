@@ -25,7 +25,7 @@ public sealed class NormalizeCommand(
     {
         try
         {
-            TextJobRequest request = OptionMapper.CreateRequest(settings);
+            var request = OptionMapper.CreateRequest(settings);
             if (request.DecodeEncodingName is not null)
             {
                 _codecService.ValidateEncodingName(request.DecodeEncodingName);
@@ -36,9 +36,9 @@ public sealed class NormalizeCommand(
                 _codecService.ValidateEncodingName(request.EncodeEncodingName);
             }
 
-            JobPlan plan = _jobPlanner.Build(request);
+            var plan = _jobPlanner.Build(request);
             cancellationToken.ThrowIfCancellationRequested();
-            RunSummary summary = _runner.Run(request, plan, cancellationToken);
+            var summary = _runner.Run(request, plan, cancellationToken);
             return Task.FromResult(summary.HasFailures ? 1 : 0);
         }
         catch (UsageException ex)

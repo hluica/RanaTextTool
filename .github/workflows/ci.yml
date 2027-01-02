@@ -32,6 +32,8 @@ jobs:
           global-json-file: global.json
       - name: Restore
         run: dotnet restore RanaTextTool.slnx --locked-mode
+      - name: Verify formatting
+        run: dotnet format RanaTextTool.slnx --no-restore --verify-no-changes --severity warn
       - name: Build
         run: dotnet build RanaTextTool.slnx -c Release --no-restore -p:ContinuousIntegrationBuild=true -p:TreatWarningsAsErrors=true
       - name: Audit NuGet vulnerabilities

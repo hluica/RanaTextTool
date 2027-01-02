@@ -12,7 +12,7 @@ public class OptionMapperTests
     [Fact]
     public void Defaults_EnableAllModules_DefaultExtensions_NoSelection()
     {
-        TextJobRequest request = OptionMapper.CreateRequest(Settings("x.txt"));
+        var request = OptionMapper.CreateRequest(Settings("x.txt"));
 
         Assert.Equal(NormalizationModules.All, request.Transform.Modules);
         Assert.Null(request.Selection);
@@ -29,7 +29,7 @@ public class OptionMapperTests
     [Fact]
     public void DecodeAndEncodeOptions_AreMappedIndependently()
     {
-        TextJobRequest request = OptionMapper.CreateRequest(new NormalizeSettings
+        var request = OptionMapper.CreateRequest(new NormalizeSettings
         {
             Inputs = ["x.txt"],
             DecodeEncoding = "gbk",
@@ -49,7 +49,7 @@ public class OptionMapperTests
             ModuleGroups = ["replace,fwidth", "trim_start"],
         };
 
-        TextJobRequest request = OptionMapper.CreateRequest(settings);
+        var request = OptionMapper.CreateRequest(settings);
 
         Assert.Equal(TestData.Modules("replace,fwidth,trim_start"), request.Transform.Modules);
     }
@@ -64,7 +64,7 @@ public class OptionMapperTests
             Output = "out.txt",
         };
 
-        TextJobRequest request = OptionMapper.CreateRequest(settings);
+        var request = OptionMapper.CreateRequest(settings);
 
         Assert.True(request.Diff);
         Assert.Equal("changes.diff", request.DiffOutput);
@@ -74,7 +74,7 @@ public class OptionMapperTests
     [Fact]
     public void AllFiles_ProducesNoExtensionFilter()
     {
-        TextJobRequest request = OptionMapper.CreateRequest(new NormalizeSettings
+        var request = OptionMapper.CreateRequest(new NormalizeSettings
         {
             Inputs = ["x.txt"],
             AllFiles = true,
@@ -93,35 +93,35 @@ public class OptionMapperTests
             Excludes = ["[2, 2]"],
         };
 
-        LineSelection? selection = OptionMapper.CreateRequest(settings).Selection;
+        var selection = OptionMapper.CreateRequest(settings).Selection;
 
         Assert.NotNull(selection);
         Assert.Equal(2, selection!.Includes.Count);
-        Assert.Single(selection.Excludes);
+        _ = Assert.Single(selection.Excludes);
     }
 
     [Fact]
     public void ConflictingOptions_ThrowUsageException()
     {
-        Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
+        _ = Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
         {
             Inputs = ["x.txt"],
             InPlace = true,
             Output = "out.txt",
         }));
-        Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
+        _ = Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
         {
             Inputs = ["x.txt"],
             InPlace = true,
             OutDir = "out",
         }));
-        Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
+        _ = Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
         {
             Inputs = ["x.txt"],
             Output = "out.txt",
             OutDir = "out",
         }));
-        Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
+        _ = Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
         {
             Inputs = ["x.txt"],
             Ext = ".txt",
@@ -132,17 +132,17 @@ public class OptionMapperTests
     [Fact]
     public void MultipleInputsWithOutput_AndInvalidRanges_AreUsageErrors()
     {
-        Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
+        _ = Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
         {
             Inputs = ["a.txt", "b.txt"],
             Output = "out.txt",
         }));
-        Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
+        _ = Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
         {
             Inputs = ["a.txt"],
             Includes = ["(3, 1)"],
         }));
-        Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
+        _ = Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new NormalizeSettings
         {
             Inputs = ["a.txt"],
             Excludes = ["nope"],
@@ -152,10 +152,10 @@ public class OptionMapperTests
     [Fact]
     public void ExtensionFilter_ParsesWhitespaceCaseAndDots()
     {
-        IReadOnlySet<string>? parsed = ExtensionFilter.Parse(" .txt, md, ,.TXT ", allFiles: false);
+        var parsed = ExtensionFilter.Parse(" .txt, md, ,.TXT ", allFiles: false);
 
         Assert.Equal(new HashSet<string>(StringComparer.Ordinal) { ".txt", ".md" }, parsed);
-        Assert.Throws<UsageException>(() => ExtensionFilter.Parse(" , ", allFiles: false));
+        _ = Assert.Throws<UsageException>(() => ExtensionFilter.Parse(" , ", allFiles: false));
         Assert.Null(ExtensionFilter.Parse("txt", allFiles: true));
     }
 }

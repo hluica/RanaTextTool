@@ -65,7 +65,7 @@ public static class PathResolver
         try
         {
             // 显式输入解析到符号链接的最终目标（与目录扫描主动跳过符号链接相区别）。
-            FileSystemInfo? target = info.ResolveLinkTarget(returnFinalTarget: true);
+            var target = info.ResolveLinkTarget(returnFinalTarget: true);
             if (target is not null)
             {
                 string targetPath = Path.GetFullPath(target.FullName);

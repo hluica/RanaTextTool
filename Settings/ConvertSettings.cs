@@ -24,13 +24,10 @@ public sealed class ConvertSettings : TextJobSettings
 
     public override ValidationResult Validate()
     {
-        ValidationResult common = base.Validate();
-        if (!common.Successful)
-        {
-            return common;
-        }
-
-        return ScriptDirectionOptions.TryResolve(To, S2T, T2S, out _, out string? error)
+        var common = base.Validate();
+        return !common.Successful
+            ? common
+            : ScriptDirectionOptions.TryResolve(To, S2T, T2S, out _, out string? error)
             ? ValidationResult.Success()
             : ValidationResult.Error(error!);
     }

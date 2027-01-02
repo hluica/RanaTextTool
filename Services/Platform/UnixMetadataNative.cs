@@ -31,9 +31,9 @@ internal static unsafe class UnixMetadataNative
 
         try
         {
-            const int readOk = 4;
-            const int writeOk = 2;
-            if (Access(path, write ? writeOk : readOk) == 0)
+            const int READ_OK = 4;
+            const int WRITE_OK = 2;
+            if (Access(path, write ? WRITE_OK : READ_OK) == 0)
             {
                 return true;
             }
@@ -107,7 +107,7 @@ internal static unsafe class UnixMetadataNative
         {
             if (OperatingSystem.IsMacOS())
             {
-                foreach (ExtendedAttribute attribute in attributes)
+                foreach (var attribute in attributes)
                 {
                     fixed (byte* value = attribute.Value.Length == 0 ? null : attribute.Value)
                     {
@@ -117,7 +117,7 @@ internal static unsafe class UnixMetadataNative
             }
             else if (OperatingSystem.IsLinux())
             {
-                foreach (ExtendedAttribute attribute in attributes)
+                foreach (var attribute in attributes)
                 {
                     fixed (byte* value = attribute.Value.Length == 0 ? null : attribute.Value)
                     {
@@ -145,16 +145,16 @@ internal static unsafe class UnixMetadataNative
             {
                 return ReadXAttributes(
                     path,
-                    static (string p, byte* buffer, nuint size, int option) => ListXAttrMac(p, buffer, size, option),
-                    static (string p, string name, byte* buffer, nuint size) => GetXAttrMac(p, name, buffer, size, 0, 0));
+                    static (p, buffer, size, option) => ListXAttrMac(p, buffer, size, option),
+                    static (p, name, buffer, size) => GetXAttrMac(p, name, buffer, size, 0, 0));
             }
 
             if (OperatingSystem.IsLinux())
             {
                 return ReadXAttributes(
                     path,
-                    static (string p, byte* buffer, nuint size, int _) => ListXAttrLinux(p, buffer, size),
-                    static (string p, string name, byte* buffer, nuint size) => GetXAttrLinux(p, name, buffer, size));
+                    static (p, buffer, size, _) => ListXAttrLinux(p, buffer, size),
+                    static (p, name, buffer, size) => GetXAttrLinux(p, name, buffer, size));
             }
         }
         catch (Exception)
@@ -174,8 +174,8 @@ internal static unsafe class UnixMetadataNative
 
         try
         {
-            const uint aclType = 0x00000100; // ACL_TYPE_EXTENDED
-            nint acl = AclGetFileMac(sourcePath, aclType);
+            const uint ACL_TYPE = 0x00000100; // ACL_TYPE_EXTENDED
+            nint acl = AclGetFileMac(sourcePath, ACL_TYPE);
             if (acl == 0)
             {
                 return;
@@ -183,7 +183,7 @@ internal static unsafe class UnixMetadataNative
 
             try
             {
-                _ = AclSetFileMac(destinationPath, aclType, acl);
+                _ = AclSetFileMac(destinationPath, ACL_TYPE, acl);
             }
             finally
             {
@@ -243,7 +243,7 @@ internal static unsafe class UnixMetadataNative
         GetXAttr get)
     {
         nint listSize = list(path, null, 0, 0);
-        if (listSize <= 0 || listSize > 32 * 1024 * 1024)
+        if (listSize is <= 0 or > (32 * 1024 * 1024))
         {
             return [];
         }
@@ -273,7 +273,7 @@ internal static unsafe class UnixMetadataNative
             {
                 string name = Encoding.UTF8.GetString(names, start, index - start);
                 nint valueSize = get(path, name, null, 0);
-                if (valueSize >= 0 && valueSize <= 64 * 1024 * 1024)
+                if (valueSize is >= 0 and <= (64 * 1024 * 1024))
                 {
                     byte[] value = new byte[(int)valueSize];
                     if (valueSize == 0)
@@ -302,7 +302,7 @@ internal static unsafe class UnixMetadataNative
             start = index + 1;
         }
 
-        return attributes.ToArray();
+        return [.. attributes];
     }
 
     private delegate nint ListXAttr(string path, byte* buffer, nuint size, int options);

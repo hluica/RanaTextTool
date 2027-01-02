@@ -15,7 +15,7 @@ public static class OptionMapper
         }
 
         ValidateCommon(settings);
-        NormalizationModules modules = NormalizationModules.FromOptionGroups(settings.ModuleGroups);
+        var modules = NormalizationModules.FromOptionGroups(settings.ModuleGroups);
         return BuildRequest(settings, new TextTransformPlan(modules), TextJobKind.Normalize);
     }
 
@@ -23,12 +23,12 @@ public static class OptionMapper
     {
         ValidateCommon(settings);
         if (!ScriptDirectionOptions.TryResolve(
-                settings.To, settings.S2T, settings.T2S, out ScriptDirection direction, out string? error))
+                settings.To, settings.S2T, settings.T2S, out var direction, out string? error))
         {
             throw new UsageException(error ?? "无效的转换方向。");
         }
 
-        NormalizationModules modules = NormalizationModules.FromOptionGroups(
+        var modules = NormalizationModules.FromOptionGroups(
             settings.ModuleGroups, NormalizationModules.None);
         return BuildRequest(settings, new TextTransformPlan(modules, direction), TextJobKind.Convert);
     }
@@ -66,10 +66,10 @@ public static class OptionMapper
         TextTransformPlan transform,
         TextJobKind kind)
     {
-        List<LineRange> includes = ParseRanges(settings.Includes);
-        List<LineRange> excludes = ParseRanges(settings.Excludes);
-        LineSelection? selection = LineSelection.CreateOrNull(includes, excludes);
-        IReadOnlySet<string>? extensions = ExtensionFilter.Parse(settings.Ext, settings.AllFiles);
+        var includes = ParseRanges(settings.Includes);
+        var excludes = ParseRanges(settings.Excludes);
+        var selection = LineSelection.CreateOrNull(includes, excludes);
+        var extensions = ExtensionFilter.Parse(settings.Ext, settings.AllFiles);
         bool diff = settings.Diff || settings.DiffOutput is not null;
 
         return new TextJobRequest
@@ -99,7 +99,7 @@ public static class OptionMapper
         var ranges = new List<LineRange>(rawValues.Count);
         foreach (string raw in rawValues)
         {
-            if (!LineRange.TryParse(raw, out LineRange? range, out string? error))
+            if (!LineRange.TryParse(raw, out var range, out string? error))
             {
                 throw new UsageException(error ?? $"无效的行区间 '{raw}'");
             }

@@ -11,7 +11,7 @@ public class CliIntegrationTests
     public async Task Version_PrintsVersionAndExitsZero()
     {
         using var temp = new TempDirectory();
-        CliResult result = await RunCliAsync(temp.Path, "--version");
+        var result = await RunCliAsync(temp.Path, "--version");
 
         Assert.Equal(0, result.ExitCode);
         Assert.Equal("2.16.0", result.StdoutText.Trim());
@@ -22,15 +22,15 @@ public class CliIntegrationTests
     public async Task DefaultMode_WritesDefaultOutput_KeepsStdoutEmpty()
     {
         using var temp = new TempDirectory();
-        const string original = "  Ａ１~*# 标题...  \n";
-        temp.WriteFile("note.txt", original);
+        const string ORIGINAL = "  Ａ１~*# 标题...  \n";
+        _ = temp.WriteFile("note.txt", ORIGINAL);
 
-        CliResult result = await RunCliAsync(temp.Path, "normalize", "note.txt");
+        var result = await RunCliAsync(temp.Path, "normalize", "note.txt");
 
         Assert.Equal(0, result.ExitCode);
         Assert.Empty(result.StdoutBytes);
         Assert.Contains("[OK] note.txt -> note.normalized.txt", result.StderrText);
-        Assert.Equal(original, File.ReadAllText(temp.FileName("note.txt")));
+        Assert.Equal(ORIGINAL, File.ReadAllText(temp.FileName("note.txt")));
         Assert.Equal("A1〜＊＃ 标题……\n", File.ReadAllText(temp.FileName("note.normalized.txt")));
         Assert.EndsWith("[SUCCESS] 完成：更新 1 个，无变化 0 个，跳过 0 个，失败 0 个。", result.StderrText.Trim(), StringComparison.Ordinal);
         Assert.DoesNotContain('\u001b', result.StderrText);
@@ -40,7 +40,7 @@ public class CliIntegrationTests
     public async Task RedirectedOutput_StaysPlainText_UnderGitHubActionsEnvironment()
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("note.txt", "  a  \n");
+        _ = temp.WriteFile("note.txt", "  a  \n");
         var environment = new Dictionary<string, string>
         {
             ["GITHUB_ACTIONS"] = "true",
@@ -48,14 +48,14 @@ public class CliIntegrationTests
             ["TERM"] = "xterm-256color",
         };
 
-        CliResult normalize = await RunCliAsync(temp.Path, environment, "normalize", "note.txt");
+        var normalize = await RunCliAsync(temp.Path, environment, "normalize", "note.txt");
 
         Assert.Equal(0, normalize.ExitCode);
         Assert.DoesNotContain('\u001b', normalize.StderrText);
         Assert.Contains("[OK] note.txt -> note.normalized.txt", normalize.StderrText);
         Assert.Contains("[SUCCESS] 完成：", normalize.StderrText);
 
-        CliResult help = await RunCliAsync(temp.Path, environment, "normalize", "--help");
+        var help = await RunCliAsync(temp.Path, environment, "normalize", "--help");
 
         Assert.Equal(0, help.ExitCode);
         Assert.DoesNotContain('\u001b', help.StdoutText);
@@ -66,14 +66,14 @@ public class CliIntegrationTests
     public async Task Diff_GoesToStdoutAsRawUtf8NoBomLf_AndDoesNotWriteText()
     {
         using var temp = new TempDirectory();
-        const string original = "  Ａ１~*# 标题...  \n";
-        string input = temp.WriteFile("note.txt", original);
+        const string ORIGINAL = "  Ａ１~*# 标题...  \n";
+        string input = temp.WriteFile("note.txt", ORIGINAL);
 
-        CliResult result = await RunCliAsync(temp.Path, "normalize", "note.txt", "--diff");
+        var result = await RunCliAsync(temp.Path, "normalize", "note.txt", "--diff");
 
         Assert.Equal(0, result.ExitCode);
         Assert.False(File.Exists(temp.FileName("note.normalized.txt")));
-        Assert.Equal(original, File.ReadAllText(input));
+        Assert.Equal(ORIGINAL, File.ReadAllText(input));
         Assert.False(result.StdoutBytes.AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }));
         Assert.DoesNotContain((byte)0x1B, result.StdoutBytes);
         Assert.DoesNotContain((byte)'\r', result.StdoutBytes);
@@ -88,9 +88,9 @@ public class CliIntegrationTests
     public async Task QuietDiff_HidesPerFileStatus_ButKeepsDiffAndSummary()
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("note.txt", "  a  \n");
+        _ = temp.WriteFile("note.txt", "  a  \n");
 
-        CliResult result = await RunCliAsync(temp.Path, "normalize", "note.txt", "--diff", "--quiet");
+        var result = await RunCliAsync(temp.Path, "normalize", "note.txt", "--diff", "--quiet");
 
         Assert.Equal(0, result.ExitCode);
         Assert.Contains("--- a/note.txt", result.StdoutText);
@@ -103,16 +103,16 @@ public class CliIntegrationTests
     public async Task DiffOutAlias_WritesUtf8Report_NoBomLf_AndLeavesStdoutEmpty()
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("note.txt", "  a  \n");
+        _ = temp.WriteFile("note.txt", "  a  \n");
 
-        CliResult result = await RunCliAsync(temp.Path, "normalize", "note.txt", "--diff-out", "changes.diff");
+        var result = await RunCliAsync(temp.Path, "normalize", "note.txt", "--diff-out", "changes.diff");
 
         Assert.Equal(0, result.ExitCode);
         Assert.Empty(result.StdoutBytes);
         byte[] report = File.ReadAllBytes(temp.FileName("changes.diff"));
         Assert.False(report.AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }));
         Assert.DoesNotContain((byte)'\r', report);
-        Assert.Equal(report.ToArray(), Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(report)));
+        Assert.Equal([.. report], Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(report)));
         string reportText = Encoding.UTF8.GetString(report);
         Assert.Contains("--- a/note.txt\n+++ b/note.txt\n", reportText);
         Assert.Contains("-  a  \n", reportText);
@@ -126,9 +126,9 @@ public class CliIntegrationTests
     public async Task DiffOutputDash_WritesReportToStdout()
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("note.txt", "  a  \n");
+        _ = temp.WriteFile("note.txt", "  a  \n");
 
-        CliResult result = await RunCliAsync(temp.Path, "normalize", "note.txt", "--diff-output", "-");
+        var result = await RunCliAsync(temp.Path, "normalize", "note.txt", "--diff-output", "-");
 
         Assert.Equal(0, result.ExitCode);
         Assert.Contains("--- a/note.txt", result.StdoutText);
@@ -145,9 +145,9 @@ public class CliIntegrationTests
         string option, string value)
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("note.txt", "  a  \n");
+        _ = temp.WriteFile("note.txt", "  a  \n");
 
-        CliResult result = await RunCliAsync(temp.Path, "normalize", "note.txt", option, value);
+        var result = await RunCliAsync(temp.Path, "normalize", "note.txt", option, value);
 
         Assert.Equal(2, result.ExitCode);
         Assert.Empty(result.StdoutBytes);
@@ -160,7 +160,7 @@ public class CliIntegrationTests
     public async Task InvalidOptionCombinations_ExitTwo_AndOutOfRangeErrorsDoNotStopPreflight()
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("note.txt", "  a  \n");
+        _ = temp.WriteFile("note.txt", "  a  \n");
 
         CliResult[] results =
         [
@@ -190,7 +190,7 @@ public class CliIntegrationTests
             "   y...  \n";
         string path = temp.WriteFile("note.txt", original);
 
-        CliResult result = await RunCliAsync(
+        var result = await RunCliAsync(
             temp.Path,
             "normalize", "note.txt", "--in-place",
             "--module", "replace",
@@ -214,7 +214,7 @@ public class CliIntegrationTests
         string bad = temp.WriteBytes("bad.txt", [0xFF, 0xFF, 0x80]);
         string good = temp.WriteFile("good.txt", "  ok  \n");
 
-        CliResult result = await RunCliAsync(
+        var result = await RunCliAsync(
             temp.Path, "normalize", "bad.txt", "good.txt", "--in-place", "--decode", "utf-8");
 
         Assert.Equal(1, result.ExitCode);
@@ -229,9 +229,9 @@ public class CliIntegrationTests
     public async Task BinaryFile_IsSkippedWithExitZero()
     {
         using var temp = new TempDirectory();
-        temp.WriteBytes("binary.txt", [0x41, 0x00, 0x42]);
+        _ = temp.WriteBytes("binary.txt", [0x41, 0x00, 0x42]);
 
-        CliResult result = await RunCliAsync(temp.Path, "normalize", "binary.txt", "--in-place");
+        var result = await RunCliAsync(temp.Path, "normalize", "binary.txt", "--in-place");
 
         Assert.Equal(0, result.ExitCode);
         Assert.Contains("疑似二进制文件", result.StderrText);
@@ -248,10 +248,10 @@ public class CliIntegrationTests
 
         using var temp = new TempDirectory();
         string path = temp.WriteFile("note.txt", "  a  \n");
-        UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
+        var mode = UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
         File.SetUnixFileMode(path, mode);
 
-        CliResult skipped = await RunCliAsync(temp.Path, "normalize", "note.txt", "--in-place");
+        var skipped = await RunCliAsync(temp.Path, "normalize", "note.txt", "--in-place");
 
         Assert.Equal(0, skipped.ExitCode);
         Assert.Contains("[SKIP] note.txt", skipped.StderrText);
@@ -259,7 +259,7 @@ public class CliIntegrationTests
         Assert.Contains("跳过 1 个", skipped.StderrText);
         Assert.Equal("  a  \n", File.ReadAllText(path));
 
-        CliResult forced = await RunCliAsync(temp.Path, "normalize", "note.txt", "--in-place", "--force");
+        var forced = await RunCliAsync(temp.Path, "normalize", "note.txt", "--in-place", "--force");
 
         Assert.Equal(0, forced.ExitCode);
         Assert.Contains("[OK] note.txt", forced.StderrText);
@@ -271,15 +271,15 @@ public class CliIntegrationTests
     public async Task ExistsWithoutForce_SkipsAndExitsZero_ForceOverwrites()
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("note.txt", "  a  \n");
-        temp.WriteFile("note.normalized.txt", "old");
+        _ = temp.WriteFile("note.txt", "  a  \n");
+        _ = temp.WriteFile("note.normalized.txt", "old");
 
-        CliResult skipped = await RunCliAsync(temp.Path, "normalize", "note.txt");
+        var skipped = await RunCliAsync(temp.Path, "normalize", "note.txt");
         Assert.Equal(0, skipped.ExitCode);
         Assert.Contains("[SKIP] note.txt", skipped.StderrText);
         Assert.Equal("old", File.ReadAllText(temp.FileName("note.normalized.txt")));
 
-        CliResult forced = await RunCliAsync(temp.Path, "normalize", "note.txt", "--force");
+        var forced = await RunCliAsync(temp.Path, "normalize", "note.txt", "--force");
         Assert.Equal(0, forced.ExitCode);
         Assert.Equal("a\n", File.ReadAllText(temp.FileName("note.normalized.txt")));
     }
@@ -288,11 +288,11 @@ public class CliIntegrationTests
     public async Task DirectoryRecursive_UsesNaturalOrder_AndReportsInThatOrder()
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("src/file10.txt", "  ten  \n");
-        temp.WriteFile("src/file2.txt", "  two  \n");
-        temp.WriteFile("src/file1.txt", "  one  \n");
+        _ = temp.WriteFile("src/file10.txt", "  ten  \n");
+        _ = temp.WriteFile("src/file2.txt", "  two  \n");
+        _ = temp.WriteFile("src/file1.txt", "  one  \n");
 
-        CliResult result = await RunCliAsync(
+        var result = await RunCliAsync(
             temp.Path, "normalize", "src", "--recursive", "--in-place");
 
         Assert.Equal(0, result.ExitCode);
@@ -311,9 +311,9 @@ public class CliIntegrationTests
         using var temp = new TempDirectory();
         string path = temp.WriteFile("same.txt", "already\n");
         File.SetLastWriteTimeUtc(path, new DateTime(2001, 2, 3, 4, 5, 6, DateTimeKind.Utc));
-        DateTime before = File.GetLastWriteTimeUtc(path);
+        var before = File.GetLastWriteTimeUtc(path);
 
-        CliResult result = await RunCliAsync(temp.Path, "normalize", "same.txt", "--in-place");
+        var result = await RunCliAsync(temp.Path, "normalize", "same.txt", "--in-place");
 
         Assert.Equal(0, result.ExitCode);
         Assert.Contains("[SAME] same.txt", result.StderrText);
@@ -324,8 +324,8 @@ public class CliIntegrationTests
     public async Task Help_ExitsZero_AndListsNormalizeCommand()
     {
         using var temp = new TempDirectory();
-        CliResult root = await RunCliAsync(temp.Path, "--help");
-        CliResult command = await RunCliAsync(temp.Path, "normalize", "--help");
+        var root = await RunCliAsync(temp.Path, "--help");
+        var command = await RunCliAsync(temp.Path, "normalize", "--help");
 
         Assert.Equal(0, root.ExitCode);
         Assert.Contains("normalize", root.StdoutText);
@@ -343,24 +343,24 @@ public class CliIntegrationTests
         using var temp = new TempDirectory();
 
         string decodeOnly = temp.WriteBytes("decode-only.txt", gbk.GetBytes("  汉字  \n"));
-        CliResult decodeOnlyResult = await RunCliAsync(
+        var decodeOnlyResult = await RunCliAsync(
             temp.Path, "normalize", "decode-only.txt", "--decode", "gbk");
         Assert.Equal(0, decodeOnlyResult.ExitCode);
         Assert.Equal(gbk.GetBytes("汉字\n"), File.ReadAllBytes(temp.FileName("decode-only.normalized.txt")));
         Assert.False(File.ReadAllBytes(decodeOnly).AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }));
 
-        temp.WriteFile("encode-only.txt", "  汉字  \n");
-        CliResult encodeOnlyResult = await RunCliAsync(
+        _ = temp.WriteFile("encode-only.txt", "  汉字  \n");
+        var encodeOnlyResult = await RunCliAsync(
             temp.Path, "normalize", "encode-only.txt", "--encode", "gbk");
         Assert.Equal(0, encodeOnlyResult.ExitCode);
         Assert.Equal(gbk.GetBytes("汉字\n"), File.ReadAllBytes(temp.FileName("encode-only.normalized.txt")));
 
         string both = temp.WriteBytes("both.txt", gbk.GetBytes("  汉字  \n"));
-        CliResult bothResult = await RunCliAsync(
+        var bothResult = await RunCliAsync(
             temp.Path, "normalize", "both.txt", "--in-place", "--decode", "gbk", "--encode", "utf-8-sig");
         Assert.Equal(0, bothResult.ExitCode);
         Assert.Equal(
-            new byte[] { 0xEF, 0xBB, 0xBF }.Concat(Encoding.UTF8.GetBytes("汉字\n")).ToArray(),
+            [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes("汉字\n")],
             File.ReadAllBytes(both));
     }
 
@@ -368,7 +368,7 @@ public class CliIntegrationTests
     public async Task Help_ListsAllSelfRecognizedEncodingNames_AndFindingDotNetNames()
     {
         using var temp = new TempDirectory();
-        CliResult help = await RunCliAsync(temp.Path, "normalize", "--help");
+        var help = await RunCliAsync(temp.Path, "normalize", "--help");
 
         Assert.Equal(0, help.ExitCode);
         Assert.Contains("--decode <ENC>", help.StdoutText);
@@ -402,7 +402,7 @@ public class CliIntegrationTests
     {
         string dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
         string runtimeTemp = Path.Combine(workingDirectory, ".ranatexttool-runtime-temp");
-        Directory.CreateDirectory(runtimeTemp);
+        _ = Directory.CreateDirectory(runtimeTemp);
         var startInfo = new ProcessStartInfo
         {
             FileName = dotnet,
@@ -418,7 +418,7 @@ public class CliIntegrationTests
         startInfo.Environment["RANATEXTTOOL_BACKUP_ROOT"] = Path.Combine(runtimeTemp, "backup-root");
         if (extraEnvironment is not null)
         {
-            foreach (KeyValuePair<string, string> pair in extraEnvironment)
+            foreach (var pair in extraEnvironment)
             {
                 startInfo.Environment[pair.Key] = pair.Value;
             }
@@ -430,12 +430,12 @@ public class CliIntegrationTests
             startInfo.ArgumentList.Add(argument);
         }
 
-        using Process process = Process.Start(startInfo)
+        using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Failed to start CLI process.");
         var stdout = new MemoryStream();
         var stderr = new MemoryStream();
-        Task copyOut = process.StandardOutput.BaseStream.CopyToAsync(stdout);
-        Task copyErr = process.StandardError.BaseStream.CopyToAsync(stderr);
+        var copyOut = process.StandardOutput.BaseStream.CopyToAsync(stdout);
+        var copyErr = process.StandardError.BaseStream.CopyToAsync(stderr);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
         try
