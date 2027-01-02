@@ -2,11 +2,10 @@ using System.Runtime.InteropServices;
 
 using RanaTextTool.Models;
 using RanaTextTool.Services;
-using RanaTextTool.Utils;
 
 namespace RanaTextTool.Tests;
 
-public class PlannerTests
+public partial class PlannerTests
 {
     private static readonly JobPlanner Planner = new(new DirectoryScanner());
 
@@ -325,15 +324,13 @@ public class PlannerTests
         Assert.True(result == 0, "Failed to create hard link.");
     }
 
-    [DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateHardLinkW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CreateHardLinkWindows(
+    private static partial bool CreateHardLinkWindows(
         string lpFileName,
         string lpExistingFileName,
         IntPtr lpSecurityAttributes);
 
-    [DllImport("libc", EntryPoint = "link", SetLastError = true)]
-    private static extern int Link(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string oldPath,
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string newPath);
+    [LibraryImport("libc", EntryPoint = "link", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int Link(string oldPath, string newPath);
 }

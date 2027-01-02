@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 
-using RanaTextTool.Models;
 using RanaTextTool.Services.Interfaces;
 using RanaTextTool.Settings;
 
@@ -66,7 +65,7 @@ public sealed class FuckCommand(
 
         if (!status.IsUsable || status.Manifest is null)
         {
-            _output.Error($"[ERR] 恢复点不可用：{status.Error ?? "未知原因"}");
+            _output.Error("[ERR] 恢复点不可用：未知原因");
             return 1;
         }
 

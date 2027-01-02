@@ -543,24 +543,20 @@ public sealed partial class RecoveryService : IRecoveryService
         }
     }
 
-    [DllImport("libc", EntryPoint = "open", SetLastError = true)]
-    private static extern int OpenDirectory(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        int flags);
+    [LibraryImport("libc", EntryPoint = "open", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int OpenDirectory(string path, int flags);
 
-    [DllImport("libc", EntryPoint = "fsync", SetLastError = true)]
-    private static extern int Fsync(int descriptor);
+    [LibraryImport("libc", EntryPoint = "fsync", SetLastError = true)]
+    private static partial int Fsync(int descriptor);
 
-    [DllImport("libc", EntryPoint = "close", SetLastError = true)]
-    private static extern int CloseDescriptor(int descriptor);
+    [LibraryImport("libc", EntryPoint = "close", SetLastError = true)]
+    private static partial int CloseDescriptor(int descriptor);
 
-    [DllImport("libc", EntryPoint = "geteuid")]
-    private static extern uint GetEffectiveUserId();
+    [LibraryImport("libc", EntryPoint = "geteuid")]
+    private static partial uint GetEffectiveUserId();
 
-    [DllImport("libc", EntryPoint = "stat", SetLastError = true)]
-    private static extern unsafe int StatPath(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        byte* buffer);
+    [LibraryImport("libc", EntryPoint = "stat", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static unsafe partial int StatPath(string path, byte* buffer);
 
     private static unsafe uint? TryGetUnixOwner(string path)
     {
