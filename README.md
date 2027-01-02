@@ -44,7 +44,7 @@ RanaTextTool fuck [--status] [--dry-run]
 | | `--diff` | 只读预览，只输出 unified diff；不修改或新建任何文本文件。 |
 | | `--diff-output`, `--diff-out <PATH>` | 保存 diff 报告，自动启用 `--diff`；`-` 表示写 stdout。 |
 | | `-q`, `--quiet` | 不打印逐文件状态，但保留错误、diff 正文和最终汇总。 |
-| | `--version` | 显示版本（当前为 2.16.0）。 |
+| | `--version` | 显示版本（当前为 2.16.1）。 |
 
 短选项可合并写出，也可用 `--option=value` 形式。`--diff-output -` 与 `--diff-output=-` 等价。
 
@@ -401,7 +401,7 @@ RanaTextTool fuck --status
 RanaTextTool 是一个 .NET 全局工具。执行 `dotnet pack RanaTextTool.csproj` 后，`.nupkg` 位于 `./nupkg/`。
 
 ```powershell
-dotnet tool install RanaTextTool --global --add-source <Source_Path> [--version 2.16.0]
+dotnet tool install RanaTextTool --global --add-source <Source_Path> [--version 2.16.1]
 ```
 
 安装后运行 `RanaTextTool normalize --help`、`RanaTextTool convert --help` 或 `RanaTextTool fuck --help`。
@@ -440,6 +440,7 @@ dotnet pack RanaTextTool.csproj
 
 | 版本号 | 更新内容 |
 | --- | --- |
+| v2.16.1 | 强制代码风格：根目录新增 `.editorconfig` 与 `Directory.Build.props`（`EnforceCodeStyleInBuild=true`），统一常量命名、`var`、表达式主体、集合表达式等风格；CI 增加 `dotnet format --verify-no-changes` 校验并将警告视为错误；行为不变，测试总数 242。 |
 | v2.16.0 | 依赖升级：`Spectre.Console`／`Spectre.Console.Cli` 升至 0.58.0，`Microsoft.Extensions.DependencyInjection` 升至 11.0.1；测试依赖 `coverlet.collector` 升至 10.1.1、`Microsoft.NET.Test.Sdk` 升至 18.13.0、`xunit.runner.visualstudio` 升至 4.0.2；同步更新锁文件与文档。 |
 | v2.15.0 | `replace` 模块的省略号规则新增触发字符半角逗号 `,`、全角逗号 `，`（U+FF0C）与间隔号 `·`（U+00B7），可与 `.`、`。`、`．` 混用整体替换为 `……`；单个 `,`、`，`、`·` 与已有省略号不变；同步更新测试、README 与设计文档。 |
 | v2.14.0 | `replace` 模块的省略号规则新增触发字符全角点 `．`（U+FF0E），可与 `.`、`。` 混用整体替换为 `……`；单个 `．` 与已有省略号不变；同步更新测试、README 与设计文档。 |
