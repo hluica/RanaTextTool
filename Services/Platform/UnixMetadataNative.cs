@@ -16,7 +16,7 @@ public readonly record struct MacStatMetadata(
 /// 仅通过平台 libc 提供扩展元数据与访问权限探测的辅助例程；所有调用方都按“尽力而为”处理失败。
 /// 所有权、flags、birthtime 的 struct 偏移只对 macOS 已校验；Linux 只复制权限、扩展属性。
 /// </summary>
-internal static unsafe class UnixMetadataNative
+internal static unsafe partial class UnixMetadataNative
 {
     /// <summary>
     /// 用 POSIX access(2) 检查当前用户的有效访问权限（含权限位与扩展 ACL）。
@@ -328,92 +328,45 @@ internal static unsafe class UnixMetadataNative
         public long Nanoseconds;
     }
 
-    [DllImport("libc", EntryPoint = "access", SetLastError = true)]
-    private static extern int Access(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        int mode);
+    [LibraryImport("libc", EntryPoint = "access", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int Access(string path, int mode);
 
-    [DllImport("libc", EntryPoint = "stat", SetLastError = true)]
-    private static extern int StatMac(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        byte* buffer);
+    [LibraryImport("libc", EntryPoint = "stat", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int StatMac(string path, byte* buffer);
 
-    [DllImport("libc", EntryPoint = "chown", SetLastError = true)]
-    private static extern int Chown(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        uint owner,
-        uint group);
+    [LibraryImport("libc", EntryPoint = "chown", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int Chown(string path, uint owner, uint group);
 
-    [DllImport("libc", EntryPoint = "listxattr", SetLastError = true)]
-    private static extern nint ListXAttrMac(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        byte* nameBuffer,
-        nuint size,
-        int options);
+    [LibraryImport("libc", EntryPoint = "listxattr", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint ListXAttrMac(string path, byte* nameBuffer, nuint size, int options);
 
-    [DllImport("libc", EntryPoint = "getxattr", SetLastError = true)]
-    private static extern nint GetXAttrMac(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
-        byte* valueBuffer,
-        nuint size,
-        uint position,
-        int options);
+    [LibraryImport("libc", EntryPoint = "getxattr", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint GetXAttrMac(string path, string name, byte* valueBuffer, nuint size, uint position, int options);
 
-    [DllImport("libc", EntryPoint = "setxattr", SetLastError = true)]
-    private static extern int SetXAttrMac(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
-        byte* value,
-        nuint size,
-        uint position,
-        int options);
+    [LibraryImport("libc", EntryPoint = "setxattr", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int SetXAttrMac(string path, string name, byte* value, nuint size, uint position, int options);
 
-    [DllImport("libc", EntryPoint = "listxattr", SetLastError = true)]
-    private static extern nint ListXAttrLinux(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        byte* nameBuffer,
-        nuint size);
+    [LibraryImport("libc", EntryPoint = "listxattr", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint ListXAttrLinux(string path, byte* nameBuffer, nuint size);
 
-    [DllImport("libc", EntryPoint = "getxattr", SetLastError = true)]
-    private static extern nint GetXAttrLinux(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
-        byte* valueBuffer,
-        nuint size);
+    [LibraryImport("libc", EntryPoint = "getxattr", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint GetXAttrLinux(string path, string name, byte* valueBuffer, nuint size);
 
-    [DllImport("libc", EntryPoint = "setxattr", SetLastError = true)]
-    private static extern int SetXAttrLinux(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
-        byte* value,
-        nuint size,
-        int flags);
+    [LibraryImport("libc", EntryPoint = "setxattr", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int SetXAttrLinux(string path, string name, byte* value, nuint size, int flags);
 
-    [DllImport("libc", EntryPoint = "acl_get_file", SetLastError = true)]
-    private static extern nint AclGetFileMac(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        uint type);
+    [LibraryImport("libc", EntryPoint = "acl_get_file", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint AclGetFileMac(string path, uint type);
 
-    [DllImport("libc", EntryPoint = "acl_set_file", SetLastError = true)]
-    private static extern int AclSetFileMac(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        uint type,
-        nint acl);
+    [LibraryImport("libc", EntryPoint = "acl_set_file", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int AclSetFileMac(string path, uint type, nint acl);
 
-    [DllImport("libc", EntryPoint = "acl_free", SetLastError = true)]
-    private static extern int AclFree(nint acl);
+    [LibraryImport("libc", EntryPoint = "acl_free", SetLastError = true)]
+    private static partial int AclFree(nint acl);
 
-    [DllImport("libc", EntryPoint = "setattrlist", SetLastError = true)]
-    private static extern int SetAttrListMac(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        ref AttrList attributes,
-        ref Timespec timespec,
-        nuint size,
-        ulong options);
+    [LibraryImport("libc", EntryPoint = "setattrlist", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int SetAttrListMac(string path, ref AttrList attributes, ref Timespec timespec, nuint size, ulong options);
 
-    [DllImport("libc", EntryPoint = "chflags", SetLastError = true)]
-    private static extern int Chflags(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
-        uint flags);
+    [LibraryImport("libc", EntryPoint = "chflags", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int Chflags(string path, uint flags);
 }

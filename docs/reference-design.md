@@ -1,6 +1,6 @@
 # RanaTextTool 设计文档
 
-> 当前版本：2.16.1  
+> 当前版本：2.16.2  
 > 本文档描述当前 `.NET 10` 实现的架构、行为契约和主要设计；安装与日常使用见 [README](../README.md)。  
 
 ## 1. 项目定位
@@ -32,11 +32,12 @@ RanaTextTool 是一个批量文本规范化与本地简繁转换命令行工具�
 | --- | --- | --- |
 | `OutputType` / `TargetFramework` | `Exe` / `net10.0` | 控制台可执行程序。 |
 | `ImplicitUsings` / `Nullable` | `enable` / `enable` | 强制空值检查。 |
-| `AllowUnsafeBlocks` | `true` | 用于 Unix libc 文件身份与元数据互操作。 |
+| `AllowUnsafeBlocks` | `true`（主工程与测试工程） | 用于 Unix libc 文件身份与元数据互操作，以及 `LibraryImport` 源生成的封送代码。 |
+| `GenerateDocumentationFile` / `NoWarn` | `true`（`Directory.Build.props`） / `CS1591` | 构建期检查 IDE0005 未使用 using；项目不要求公共 API 的 XML 注释。 |
 | `PackAsTool` / `ToolCommandName` | `true` / `RanaTextTool` | 可安装为 dotnet global tool。 |
 | `PackageOutputPath` | `./nupkg` | 打包输出位置。 |
 | `PackageReadmeFile` | `README.md` | 包内包含自述文件。 |
-| `Version` | `2.16.1` | 当前发布版本。 |
+| `Version` | `2.16.2` | 当前发布版本。 |
 | `IncludeSourceRevisionInInformationalVersion` | `false` | `--version` 只显示干净版本号。 |
 | `ServerGarbageCollection` / `ConcurrentGarbageCollection` | `true` / `true` | 服务型和并发 GC。 |
 | `DefaultItemExcludes` | 追加 `tests/**`、`.docs-local/**`、`.dotnet-cli-home/**`、`.nuget/**`、`nupkg/**` | 测试项目源码与仅本地目录不进入主项目编译与打包。 |
@@ -678,3 +679,14 @@ ConvertCommand + ConvertSettings
 ## 22. 代码风格强制（2.16.1）
 
 2.16.1 引入仓库级代码风格强制：根目录 `.editorconfig` 定义 C# 风格规则（命名、`var`、表达式主体、集合表达式等），`Directory.Build.props` 设置 `EnforceCodeStyleInBuild=true`，使构建期报告 IDE 代码风格诊断；CI 以 `-p:TreatWarningsAsErrors=true` 将警告视为错误，并在 Windows 与 Linux 上运行 `dotnet format RanaTextTool.slnx --no-restore --verify-no-changes --severity warn`；`.gitattributes` 固定 `*.cs` 为 LF。本次仅代码风格与构建／CI 配置调整，行为不变，当前测试总数为 242。
+
+---
+
+## 23. 更严格的代码分析规则（2.16.2）
+
+2.16.2 在 `.editorconfig` 中启用 IDE0005、SYSLIB1054、IDE0330、CA1507、CA1508、CA1510–CA1513、CA1517 与 CA2101 等规则，并修复现有代码中的全部违规：
+
+- 4 个文件中的 23 个 `DllImport` 全部迁移为 `LibraryImport`（涉及的类型或方法改为 `partial`，测试工程启用 `AllowUnsafeBlocks`）；libc 字符串参数显式使用 UTF-8 封送，Windows `CreateHardLinkW` 使用 UTF-16 封送；`PathIdentity` 用私有 `FileTime` 结构替换 `ComTypes.FILETIME` 以保持 `BY_HANDLE_FILE_INFORMATION` 的 52 字节布局。
+- 清理 8 处未使用的 using；`fuck --status` 中错误已在前文处理，剩余分支的死代码条件改为固定提示“恢复点不可用：未知原因”，行为不变。
+- `Directory.Build.props` 设置 `GenerateDocumentationFile=true` 以便构建期报告 IDE0005，并通过 `NoWarn CS1591` 抑制不需要的 XML 注释缺失警告。
+- 当前测试总数为 242，行为与 2.16.1 保持一致。

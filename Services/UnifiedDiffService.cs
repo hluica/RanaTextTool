@@ -1,8 +1,6 @@
 using System.Globalization;
-using System.Text;
 
 using DiffPlex;
-using DiffPlex.Model;
 using DiffPlex.Renderer;
 
 using RanaTextTool.Services.Interfaces;
