@@ -8,11 +8,11 @@ namespace RanaTextTool.Settings;
 /// <summary>normalize 与 convert 共用的文件作业选项；只做无 I/O 的语法与互斥校验。</summary>
 public abstract class TextJobSettings : CommandSettings
 {
-    private const string SelfRecognizedEncodingNames =
+    private const string SELF_RECOGNIZED_ENCODING_NAMES =
         "utf-8、utf8、utf-8-sig、utf-16、utf16、utf-16-le、utf-16le、utf-16-be、utf-16be、"
         + "utf-32、utf32、utf-32-le、utf-32le、utf-32-be、utf-32be";
 
-    private const string DotNetEncodingDocsUrl =
+    private const string DOT_NET_ENCODING_DOCS_URL =
         "https://learn.microsoft.com/zh-cn/dotnet/api/system.text.encoding?view=net-10.0#list-of-encodings";
 
     [CommandArgument(0, "<INPUT>")]
@@ -59,8 +59,8 @@ public abstract class TextJobSettings : CommandSettings
     [Description(
         "强制输入解码编码；指定后不做自动识别，并跳过二进制检测。未指定 --encode 时，该编码也用于输出。"
         + "程序自行识别的名称（忽略大小写、首尾空白，并支持下划线写法）："
-        + SelfRecognizedEncodingNames + "。其他名称交给 .NET Encoding.GetEncoding；"
-        + ".NET 支持的编码名称列表见 Microsoft 官方文档：" + DotNetEncodingDocsUrl + "。")]
+        + SELF_RECOGNIZED_ENCODING_NAMES + "。其他名称交给 .NET Encoding.GetEncoding；"
+        + ".NET 支持的编码名称列表见 Microsoft 官方文档：" + DOT_NET_ENCODING_DOCS_URL + "。")]
     public string? DecodeEncoding { get; init; }
 
     [CommandOption("--encode <ENC>")]
@@ -91,32 +91,15 @@ public abstract class TextJobSettings : CommandSettings
     public bool Quiet { get; init; }
 
     public override ValidationResult Validate()
-    {
-        if (Inputs.Length == 0)
-        {
-            return ValidationResult.Error("至少需要一个输入文件或目录。");
-        }
-
-        if (InPlace && (Output is not null || OutDir is not null))
-        {
-            return ValidationResult.Error("--in-place 不能与 --output/--outdir 同时使用。");
-        }
-
-        if (Output is not null && OutDir is not null)
-        {
-            return ValidationResult.Error("--output 与 --outdir 不能同时使用。");
-        }
-
-        if (Ext is not null && AllFiles)
-        {
-            return ValidationResult.Error("--ext 与 --all-files 不能同时使用。");
-        }
-
-        if (Inputs.Length > 1 && Output is not null)
-        {
-            return ValidationResult.Error("--output 仅用于单个文件输入；批量处理请使用 --outdir。");
-        }
-
-        return ValidationResult.Success();
-    }
+        => Inputs.Length == 0
+            ? ValidationResult.Error("至少需要一个输入文件或目录。")
+            : InPlace && (Output is not null || OutDir is not null)
+                ? ValidationResult.Error("--in-place 不能与 --output/--outdir 同时使用。")
+                : Output is not null && OutDir is not null
+                    ? ValidationResult.Error("--output 与 --outdir 不能同时使用。")
+                    : Ext is not null && AllFiles
+                        ? ValidationResult.Error("--ext 与 --all-files 不能同时使用。")
+                        : Inputs.Length > 1 && Output is not null
+                            ? ValidationResult.Error("--output 仅用于单个文件输入；批量处理请使用 --outdir。")
+                            : ValidationResult.Success();
 }

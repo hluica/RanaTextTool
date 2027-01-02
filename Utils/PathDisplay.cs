@@ -10,20 +10,14 @@ public static class PathDisplay
             string cwd = Directory.GetCurrentDirectory();
             string relative = Path.GetRelativePath(cwd, path);
 
-            if (relative == ".")
-            {
-                return ".";
-            }
-
-            if (relative == ".."
+            return relative == "."
+                ? "."
+                : relative == ".."
                 || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
                 || relative.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal)
-                || Path.IsPathRooted(relative))
-            {
-                return path;
-            }
-
-            return relative;
+                || Path.IsPathRooted(relative)
+                ? path
+                : relative;
         }
         catch (Exception)
         {

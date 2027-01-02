@@ -20,7 +20,7 @@ public class MetadataTests
         using var temp = new TempDirectory();
         string input = temp.WriteFile("a.txt", "x\n");
 
-        FileMetadataSnapshot? snapshot = new FileMetadataPreserver().Capture(input);
+        var snapshot = new FileMetadataPreserver().Capture(input);
 
         Assert.NotNull(snapshot);
         Assert.Null(snapshot.WindowsAcl);
@@ -49,8 +49,8 @@ public class MetadataTests
         using var temp = new TempDirectory();
         string input = temp.WriteFile("a.txt", "  x  \n");
         var fileInfo = new FileInfo(input);
-        FileSecurity security = fileInfo.GetAccessControl(AccessControlSections.Access);
-        SecurityIdentifier? user = WindowsIdentity.GetCurrent().User;
+        var security = fileInfo.GetAccessControl(AccessControlSections.Access);
+        var user = WindowsIdentity.GetCurrent().User;
         Assert.NotNull(user);
         security.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.ReadData, AccessControlType.Allow));
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: true);
@@ -70,7 +70,7 @@ public class MetadataTests
             Extensions = ExtensionFilter.Defaults,
             InPlace = true,
         };
-        JobPlan plan = new JobPlanner(new DirectoryScanner()).Build(request);
+        var plan = new JobPlanner(new DirectoryScanner()).Build(request);
         var runner = new TextJobRunner(
             new TextCodecService(),
             new TextTransformer(new TextNormalizer(), new OpenCcScriptConverter()),
@@ -78,7 +78,7 @@ public class MetadataTests
             new AtomicFileWriter(new FileMetadataPreserver()),
             output);
 
-        RunSummary summary = runner.Run(request, plan, CancellationToken.None);
+        var summary = runner.Run(request, plan, CancellationToken.None);
 
         Assert.Equal(1, summary.Updated);
         Assert.Empty(output.Errors);
@@ -91,8 +91,8 @@ public class MetadataTests
     [SupportedOSPlatform("windows")]
     private static (bool Protected, string[] Rules) DescribeDacl(string path)
     {
-        FileSecurity security = new FileInfo(path).GetAccessControl(AccessControlSections.Access);
-        AuthorizationRuleCollection rules = security.GetAccessRules(
+        var security = new FileInfo(path).GetAccessControl(AccessControlSections.Access);
+        var rules = security.GetAccessRules(
             includeExplicit: true,
             includeInherited: true,
             targetType: typeof(SecurityIdentifier));

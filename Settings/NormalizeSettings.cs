@@ -16,33 +16,15 @@ public sealed class NormalizeSettings : TextJobSettings
     public bool T2S { get; init; }
 
     public string? GetConvertOnlyOptionError()
-    {
-        if (To is not null)
-        {
-            return "--to 是 convert 命令专用选项；请更换为 convert 命令：RanaTextTool convert <INPUT...> --to <simplified|traditional> [选项]。";
-        }
-
-        if (S2T)
-        {
-            return "--s2t 是 convert 命令专用选项；请更换为 convert 命令：RanaTextTool convert <INPUT...> --s2t [选项]。";
-        }
-
-        if (T2S)
-        {
-            return "--t2s 是 convert 命令专用选项；请更换为 convert 命令：RanaTextTool convert <INPUT...> --t2s [选项]。";
-        }
-
-        return null;
-    }
+        => To is not null
+            ? "--to 是 convert 命令专用选项；请更换为 convert 命令：RanaTextTool convert <INPUT...> --to <simplified|traditional> [选项]。"
+            : S2T
+            ? "--s2t 是 convert 命令专用选项；请更换为 convert 命令：RanaTextTool convert <INPUT...> --s2t [选项]。"
+            : T2S ? "--t2s 是 convert 命令专用选项；请更换为 convert 命令：RanaTextTool convert <INPUT...> --t2s [选项]。" : null;
 
     public override ValidationResult Validate()
     {
         string? convertOnlyError = GetConvertOnlyOptionError();
-        if (convertOnlyError is not null)
-        {
-            return ValidationResult.Error(convertOnlyError);
-        }
-
-        return base.Validate();
+        return convertOnlyError is not null ? ValidationResult.Error(convertOnlyError) : base.Validate();
     }
 }

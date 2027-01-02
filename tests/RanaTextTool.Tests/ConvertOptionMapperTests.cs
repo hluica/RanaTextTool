@@ -9,7 +9,7 @@ public class ConvertOptionMapperTests
     [Fact]
     public void Convert_DefaultsToNoNormalization_AndSetsKindAndDirection()
     {
-        TextJobRequest request = OptionMapper.CreateRequest(new ConvertSettings
+        var request = OptionMapper.CreateRequest(new ConvertSettings
         {
             Inputs = ["x.txt"],
             S2T = true,
@@ -44,11 +44,11 @@ public class ConvertOptionMapperTests
     [Fact]
     public void MissingConflictingOrInvalidDirections_AreUsageErrors()
     {
-        UsageException missing = Assert.Throws<UsageException>(
+        var missing = Assert.Throws<UsageException>(
             () => OptionMapper.CreateRequest(new ConvertSettings { Inputs = ["x.txt"] }));
-        UsageException conflict = Assert.Throws<UsageException>(
+        var conflict = Assert.Throws<UsageException>(
             () => OptionMapper.CreateRequest(new ConvertSettings { Inputs = ["x.txt"], S2T = true, T2S = true }));
-        UsageException invalid = Assert.Throws<UsageException>(
+        var invalid = Assert.Throws<UsageException>(
             () => OptionMapper.CreateRequest(new ConvertSettings { Inputs = ["x.txt"], To = "traditionalish" }));
 
         Assert.Contains("缺少转换方向", missing.Message);
@@ -59,13 +59,13 @@ public class ConvertOptionMapperTests
     [Fact]
     public void ExplicitModules_UseExistingClosure_AndAllIncludesEveryNormalizationModule()
     {
-        TextJobRequest selected = OptionMapper.CreateRequest(new ConvertSettings
+        var selected = OptionMapper.CreateRequest(new ConvertSettings
         {
             Inputs = ["x.txt"],
             T2S = true,
             ModuleGroups = ["replace,fwidth", "trim_start"],
         });
-        TextJobRequest all = OptionMapper.CreateRequest(new ConvertSettings
+        var all = OptionMapper.CreateRequest(new ConvertSettings
         {
             Inputs = ["x.txt"],
             T2S = true,
@@ -96,7 +96,7 @@ public class ConvertOptionMapperTests
             Excludes = ["[2, 2]"],
         };
 
-        TextJobRequest request = OptionMapper.CreateRequest(settings);
+        var request = OptionMapper.CreateRequest(settings);
 
         Assert.True(request.Diff);
         Assert.Equal("changes.diff", request.DiffOutput);
@@ -112,16 +112,13 @@ public class ConvertOptionMapperTests
     }
 
     [Fact]
-    public void CommonConflicts_StillApplyToConvert()
+    public void CommonConflicts_StillApplyToConvert() => Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new ConvertSettings
     {
-        Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(new ConvertSettings
-        {
-            Inputs = ["x.txt"],
-            S2T = true,
-            InPlace = true,
-            Output = "out.txt",
-        }));
-    }
+        Inputs = ["x.txt"],
+        S2T = true,
+        InPlace = true,
+        Output = "out.txt",
+    }));
 
     [Fact]
     public void Normalize_RejectsConvertOnlyOptions_AndSuggestsConvert()
@@ -133,9 +130,9 @@ public class ConvertOptionMapperTests
             new() { Inputs = ["x.txt"], T2S = true },
         ];
 
-        foreach (NormalizeSettings item in settings)
+        foreach (var item in settings)
         {
-            UsageException exception = Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(item));
+            var exception = Assert.Throws<UsageException>(() => OptionMapper.CreateRequest(item));
             Assert.Contains("convert 命令专用选项", exception.Message);
             Assert.Contains("请更换为 convert 命令", exception.Message);
             Assert.False(item.Validate().Successful);

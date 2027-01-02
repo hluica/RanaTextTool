@@ -33,7 +33,7 @@ public sealed partial class RecoveryService
 
         if (dryRun)
         {
-            RecoveryStatusResult status = GetStatus();
+            var status = GetStatus();
             if (!status.IsUsable || status.Manifest is null)
             {
                 output.Error($"[ERR] 恢复点不可用：{status.Error ?? "没有可用的备份。"}");
@@ -83,7 +83,7 @@ public sealed partial class RecoveryService
 
         try
         {
-            RecoveryStatusResult status = GetStatusWhileLocked(_root);
+            var status = GetStatusWhileLocked(_root);
             if (!status.IsUsable || status.Manifest is null)
             {
                 output.Error($"[ERR] 恢复点不可用：{status.Error ?? "没有可用的备份。"}");
@@ -117,7 +117,7 @@ public sealed partial class RecoveryService
         var actions = new List<RestoreAction>();
         var affected = manifest.Entries.Where(entry => entry.Affected).ToList();
 
-        foreach (RecoveryEntry entry in affected)
+        foreach (var entry in affected)
         {
             if (!entry.Existed)
             {
@@ -127,7 +127,7 @@ public sealed partial class RecoveryService
             AddCreateDirectoryActions(entry, actions);
         }
 
-        foreach (RecoveryEntry entry in affected)
+        foreach (var entry in affected)
         {
             if (!entry.Existed)
             {
@@ -139,13 +139,13 @@ public sealed partial class RecoveryService
                 continue;
             }
 
-            RestoreActionKind kind = entry.Kind == "symlink"
+            var kind = entry.Kind == "symlink"
                 ? RestoreActionKind.RestoreSymlink
                 : RestoreActionKind.RestoreFile;
             actions.Add(new RestoreAction(kind, entry.Path, entry.Id));
         }
 
-        foreach (RecoveryScratchEntry scratch in manifest.ScratchEntries
+        foreach (var scratch in manifest.ScratchEntries
                      .Concat(LoadRestoreScratchEntries()))
         {
             if (ScratchStillOwned(scratch))
@@ -155,7 +155,7 @@ public sealed partial class RecoveryService
         }
 
         var removals = new List<RestoreAction>();
-        foreach (RecoveryEntry entry in affected)
+        foreach (var entry in affected)
         {
             foreach (string directory in entry.CreatedDirectories.Distinct(PathComparer.Comparer))
             {
@@ -182,7 +182,7 @@ public sealed partial class RecoveryService
         while (!string.IsNullOrEmpty(directory)
                && !Directory.Exists(directory))
         {
-            EntryKind kind = ClassifyPath(directory);
+            var kind = ClassifyPath(directory);
             if (kind != EntryKind.None)
             {
                 break;
@@ -227,12 +227,12 @@ public sealed partial class RecoveryService
                 continue;
             }
 
-            RecoveryRecreatedDirectory? recreated = recreatedAncestors.FirstOrDefault(
+            var recreated = recreatedAncestors.FirstOrDefault(
                 candidate => string.Equals(candidate.RunId, runId, StringComparison.Ordinal)
                     && PathComparer.Comparer.Equals(candidate.Path, directory));
             if (recreated is not null)
             {
-                if (!PlatformFileIdentity.TryGet(directory, out FileIdentity currentIdentity)
+                if (!PlatformFileIdentity.TryGet(directory, out var currentIdentity)
                     || currentIdentity != recreated.Identity)
                 {
                     return $"恢复时重建的祖先目录在之后发生了变化：{directory}";
@@ -242,11 +242,11 @@ public sealed partial class RecoveryService
                 continue;
             }
 
-            RecoveryAncestorIdentity? recorded = entry.Ancestors.FirstOrDefault(
+            var recorded = entry.Ancestors.FirstOrDefault(
                 ancestor => PathComparer.Comparer.Equals(ancestor.Path, directory));
             if (recorded is not null)
             {
-                return PlatformFileIdentity.TryGet(directory, out FileIdentity current)
+                return PlatformFileIdentity.TryGet(directory, out var current)
                     && current == recorded.Identity
                     ? null
                     : $"祖先目录在备份后发生了变化：{directory}";
@@ -270,42 +270,20 @@ public sealed partial class RecoveryService
         return "无法找到可验证的原始父目录。";
     }
 
-    private static bool ScratchStillOwned(RecoveryScratchEntry scratch)
-    {
-        if (!scratch.Created)
-        {
-            return false;
-        }
-
-        if (scratch.IsSymbolicLink)
-        {
-            if (scratch.LinkTarget is null
-                || ClassifyPath(scratch.Path, out string? linkTarget, out bool linkIsDirectory) != EntryKind.Symlink)
-            {
-                return false;
-            }
-
-            return string.Equals(linkTarget, scratch.LinkTarget, StringComparison.Ordinal)
-                && linkIsDirectory == scratch.LinkIsDirectory;
-        }
-
-        if (scratch.Identity is null)
-        {
-            return false;
-        }
-
-        if (ClassifyPath(scratch.Path) != EntryKind.File)
-        {
-            return false;
-        }
-
-        return PlatformFileIdentity.TryGet(scratch.Path, out FileIdentity current)
-            && current == scratch.Identity.Value;
-    }
+    private static bool ScratchStillOwned(RecoveryScratchEntry scratch) => scratch.Created
+            && (scratch.IsSymbolicLink
+                ? scratch.LinkTarget is not null
+                    && ClassifyPath(scratch.Path, out string? linkTarget, out bool linkIsDirectory) == EntryKind.Symlink
+                    && string.Equals(linkTarget, scratch.LinkTarget, StringComparison.Ordinal)
+                    && linkIsDirectory == scratch.LinkIsDirectory
+                : scratch.Identity is not null
+                    && ClassifyPath(scratch.Path) == EntryKind.File
+                    && PlatformFileIdentity.TryGet(scratch.Path, out var current)
+                    && current == scratch.Identity.Value);
 
     private static void PrintDryRun(RestorePlan plan, IUserOutput output)
     {
-        foreach (RestoreAction action in plan.Actions)
+        foreach (var action in plan.Actions)
         {
             output.Info("[DRY] " + Describe(action));
         }
@@ -318,7 +296,7 @@ public sealed partial class RecoveryService
 
     private static void CountPlan(RestorePlan plan, RecoveryRestoreResult result)
     {
-        foreach (RestoreAction action in plan.Actions)
+        foreach (var action in plan.Actions)
         {
             switch (action.Kind)
             {
@@ -366,14 +344,14 @@ public sealed partial class RecoveryService
         RecoveryEntry? FindEntry(string? id)
             => id is null ? null : plan.Manifest.Entries.FirstOrDefault(entry => entry.Id == id);
 
-        foreach (RestoreAction action in plan.Actions)
+        foreach (var action in plan.Actions)
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 if (action.EntryId is not null && action.Kind != RestoreActionKind.RemoveTemporaryFile)
                 {
-                    RecoveryEntry? actionEntry = FindEntry(action.EntryId);
+                    var actionEntry = FindEntry(action.EntryId);
                     if (actionEntry is not null)
                     {
                         if (invalidEntries.Contains(actionEntry.Id))
@@ -388,7 +366,7 @@ public sealed partial class RecoveryService
                             recreatedAncestors);
                         if (ancestorError is not null)
                         {
-                            invalidEntries.Add(actionEntry.Id);
+                            _ = invalidEntries.Add(actionEntry.Id);
                             result.Failed++;
                             output.Error($"[ERR] 恢复路径的祖先目录已变化（{actionEntry.Path}）：{ancestorError}");
                             continue;
@@ -403,11 +381,11 @@ public sealed partial class RecoveryService
                         if (!Directory.Exists(action.Path))
                         {
                             EnsureNoBlockingEntry(action.Path);
-                            Directory.CreateDirectory(action.Path);
-                            recreatedDirectories.Add(action.Path);
-                            if (PlatformFileIdentity.TryGet(action.Path, out FileIdentity directoryIdentity))
+                            _ = Directory.CreateDirectory(action.Path);
+                            _ = recreatedDirectories.Add(action.Path);
+                            if (PlatformFileIdentity.TryGet(action.Path, out var directoryIdentity))
                             {
-                                recreatedAncestors.RemoveAll(
+                                _ = recreatedAncestors.RemoveAll(
                                     candidate => string.Equals(
                                             candidate.RunId,
                                             plan.Manifest.RunId,
@@ -430,7 +408,7 @@ public sealed partial class RecoveryService
 
                     case RestoreActionKind.RestoreFile:
                         {
-                            RecoveryEntry entry = FindEntry(action.EntryId)
+                            var entry = FindEntry(action.EntryId)
                                 ?? throw new RecoveryException("恢复点缺少待恢复条目。");
                             RestoreRegularFile(entry, observer, output);
                             result.Restored++;
@@ -440,7 +418,7 @@ public sealed partial class RecoveryService
 
                     case RestoreActionKind.RestoreSymlink:
                         {
-                            RecoveryEntry entry = FindEntry(action.EntryId)
+                            var entry = FindEntry(action.EntryId)
                                 ?? throw new RecoveryException("恢复点缺少待恢复条目。");
                             RestoreSymbolicLink(entry, journal);
                             result.Restored++;
@@ -505,12 +483,7 @@ public sealed partial class RecoveryService
             throw new RecoveryException("恢复点缺少文件载荷。");
         }
 
-        string? payloadPath = ResolvePayloadPath(entry);
-        if (payloadPath is null)
-        {
-            throw new RecoveryException("恢复点载荷路径无效。");
-        }
-
+        string? payloadPath = ResolvePayloadPath(entry) ?? throw new RecoveryException("恢复点载荷路径无效。");
         byte[] data = File.ReadAllBytes(payloadPath);
         if (data.LongLength != entry.Length
             || !string.Equals(ComputeSha256(data), entry.Sha256, StringComparison.OrdinalIgnoreCase))
@@ -564,14 +537,14 @@ public sealed partial class RecoveryService
             throw new RecoveryException("恢复点缺少符号链接目标。");
         }
 
-        EntryKind currentKind = ClassifyPath(entry.Path);
+        var currentKind = ClassifyPath(entry.Path);
         if (currentKind == EntryKind.Directory)
         {
             throw new RecoveryException("目标现在是一个目录，拒绝覆盖。");
         }
 
         string parent = Path.GetDirectoryName(entry.Path) ?? throw new RecoveryException("符号链接没有父目录。");
-        Directory.CreateDirectory(parent);
+        _ = Directory.CreateDirectory(parent);
         string temporary = Path.Combine(
             parent,
             "." + Path.GetFileName(entry.Path) + "." + NewId() + ".recover-link");
@@ -583,14 +556,9 @@ public sealed partial class RecoveryService
         journal.ReserveSymbolicLink(temporary, entry.LinkTarget, entry.LinkIsDirectory);
         try
         {
-            if (entry.LinkIsDirectory)
-            {
-                Directory.CreateSymbolicLink(temporary, entry.LinkTarget);
-            }
-            else
-            {
-                File.CreateSymbolicLink(temporary, entry.LinkTarget);
-            }
+            _ = entry.LinkIsDirectory
+                ? Directory.CreateSymbolicLink(temporary, entry.LinkTarget)
+                : File.CreateSymbolicLink(temporary, entry.LinkTarget);
 
             journal.ConfirmSymbolicLink(temporary);
 
@@ -642,7 +610,7 @@ public sealed partial class RecoveryService
 
     private void ApplyRestoreTimestamps(RecoveryEntry entry, IUserOutput output)
     {
-        FileMetadataSnapshot? metadata = entry.Metadata;
+        var metadata = entry.Metadata;
         if (metadata is null)
         {
             return;
@@ -711,7 +679,7 @@ public sealed partial class RecoveryService
 
     private static bool DeleteCreatedFile(string path)
     {
-        EntryKind kind = ClassifyPath(path);
+        var kind = ClassifyPath(path);
         if (kind == EntryKind.Directory)
         {
             throw new RecoveryException("目标现在是一个目录，拒绝递归删除。");
@@ -724,7 +692,7 @@ public sealed partial class RecoveryService
 
         if (OperatingSystem.IsWindows() && kind == EntryKind.File)
         {
-            FileAttributes attributes = File.GetAttributes(path);
+            var attributes = File.GetAttributes(path);
             if ((attributes & FileAttributes.ReadOnly) != 0)
             {
                 File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
@@ -748,7 +716,7 @@ public sealed partial class RecoveryService
         RecoveryManifest manifest,
         RestoreScratchJournal journal)
     {
-        RecoveryScratchEntry? scratch = manifest.ScratchEntries
+        var scratch = manifest.ScratchEntries
             .Concat(journal.Entries)
             .LastOrDefault(item => string.Equals(item.Path, path, StringComparison.Ordinal));
         if (scratch is null || !ScratchStillOwned(scratch))
@@ -756,7 +724,7 @@ public sealed partial class RecoveryService
             return false;
         }
 
-        EntryKind scratchKind = ClassifyPath(path);
+        var scratchKind = ClassifyPath(path);
         if (scratch.IsSymbolicLink)
         {
             if (scratchKind != EntryKind.Symlink)
@@ -784,7 +752,7 @@ public sealed partial class RecoveryService
 
         if (OperatingSystem.IsWindows())
         {
-            FileAttributes attributes = File.GetAttributes(path);
+            var attributes = File.GetAttributes(path);
             if ((attributes & FileAttributes.ReadOnly) != 0)
             {
                 File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
@@ -821,7 +789,7 @@ public sealed partial class RecoveryService
 
     private static void EnsureNoBlockingEntry(string path)
     {
-        EntryKind kind = ClassifyPath(path);
+        var kind = ClassifyPath(path);
         if (kind == EntryKind.File)
         {
             throw new RecoveryException("父路径位置被普通文件挡住。");
@@ -845,7 +813,7 @@ public sealed partial class RecoveryService
 
         try
         {
-            List<RecoveryRecreatedDirectory> entries =
+            var entries =
                 JsonSerializer.Deserialize<List<RecoveryRecreatedDirectory>>(
                     File.ReadAllText(_restoreAncestorsPath),
                     JsonOptions)
@@ -903,7 +871,7 @@ public sealed partial class RecoveryService
 
         try
         {
-            List<RecoveryScratchEntry> entries =
+            var entries =
                 JsonSerializer.Deserialize<List<RecoveryScratchEntry>>(
                     File.ReadAllText(_restoreScratchPath),
                     JsonOptions)
@@ -974,7 +942,7 @@ public sealed partial class RecoveryService
         public void Remove(string path)
         {
             _entries = Entries;
-            _entries.RemoveAll(item => string.Equals(item.Path, path, StringComparison.Ordinal));
+            _ = _entries.RemoveAll(item => string.Equals(item.Path, path, StringComparison.Ordinal));
             Save();
         }
 
@@ -994,20 +962,15 @@ public sealed partial class RecoveryService
             }
             catch (RecoveryException)
             {
-                Entries.Remove(entry);
+                _ = Entries.Remove(entry);
                 throw;
             }
         }
 
         public void ConfirmSymbolicLink(string path)
         {
-            RecoveryScratchEntry? entry = Entries.LastOrDefault(
-                candidate => string.Equals(candidate.Path, path, StringComparison.Ordinal));
-            if (entry is null)
-            {
-                throw new RecoveryException("缺少恢复符号链接的临时项登记。");
-            }
-
+            var entry = Entries.LastOrDefault(
+                candidate => string.Equals(candidate.Path, path, StringComparison.Ordinal)) ?? throw new RecoveryException("缺少恢复符号链接的临时项登记。");
             entry.Created = true;
             Save();
         }
@@ -1037,14 +1000,14 @@ public sealed partial class RecoveryService
             }
             catch (RecoveryException)
             {
-                journal.Entries.Remove(entry);
+                _ = journal.Entries.Remove(entry);
                 throw;
             }
         }
 
         public void TemporaryFileCreated(string path)
         {
-            RecoveryScratchEntry? entry = journal.Entries.LastOrDefault(
+            var entry = journal.Entries.LastOrDefault(
                 candidate => string.Equals(candidate.Path, path, StringComparison.Ordinal));
             if (entry is null)
             {
@@ -1052,7 +1015,7 @@ public sealed partial class RecoveryService
             }
 
             entry.Created = true;
-            if (PlatformFileIdentity.TryGet(path, out FileIdentity identity))
+            if (PlatformFileIdentity.TryGet(path, out var identity))
             {
                 entry.Identity = identity;
             }
@@ -1060,9 +1023,6 @@ public sealed partial class RecoveryService
             journal.Save();
         }
 
-        public void TemporaryFileRemoved(string path)
-        {
-            journal.TryRemoveWithoutThrowing(path);
-        }
+        public void TemporaryFileRemoved(string path) => journal.TryRemoveWithoutThrowing(path);
     }
 }

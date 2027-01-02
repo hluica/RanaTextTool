@@ -16,8 +16,8 @@ public sealed class TextTransformer(
 
     public string Transform(string text, TextTransformPlan plan, LineSelection? selection)
     {
-        List<LinePart> lines = LineSplitter.Split(text);
-        IReadOnlyList<(int Low, int High)>? selectedRanges = selection?.Resolve(lines.Count);
+        var lines = LineSplitter.Split(text);
+        var selectedRanges = selection?.Resolve(lines.Count);
         var builder = new StringBuilder(text.Length);
         int rangeIndex = 0;
 
@@ -38,11 +38,11 @@ public sealed class TextTransformer(
                     && lineNumber <= selectedRanges[rangeIndex].High;
             }
 
-            LinePart line = lines[index];
+            var line = lines[index];
             if (!selected)
             {
-                builder.Append(line.Content);
-                builder.Append(line.Ending);
+                _ = builder.Append(line.Content);
+                _ = builder.Append(line.Ending);
                 continue;
             }
 
@@ -52,8 +52,8 @@ public sealed class TextTransformer(
                 content = _scriptConverter.ConvertLine(content, direction);
             }
 
-            builder.Append(content);
-            builder.Append(line.Ending);
+            _ = builder.Append(content);
+            _ = builder.Append(line.Ending);
         }
 
         return builder.ToString();

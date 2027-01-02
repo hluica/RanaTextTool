@@ -11,18 +11,18 @@ public class RecoveryCliIntegrationTests
         using var temp = new TempDirectory();
         string backupPath = BackupRootFor(temp.Path);
 
-        CliResult status = await RunCliAsync(temp.Path, "fuck", "--status");
+        var status = await RunCliAsync(temp.Path, "fuck", "--status");
         Assert.Equal(0, status.ExitCode);
         Assert.Empty(status.StdoutBytes);
         Assert.Contains($"[INFO] 备份路径：{backupPath}", status.StderrText);
         Assert.Contains("尚无备份", status.StderrText);
 
-        CliResult restore = await RunCliAsync(temp.Path, "fuck");
+        var restore = await RunCliAsync(temp.Path, "fuck");
         Assert.Equal(1, restore.ExitCode);
         Assert.Empty(restore.StdoutBytes);
         Assert.Contains("没有可用的备份", restore.StderrText);
 
-        CliResult preview = await RunCliAsync(temp.Path, "fuck", "--dry-run");
+        var preview = await RunCliAsync(temp.Path, "fuck", "--dry-run");
         Assert.Equal(1, preview.ExitCode);
         Assert.Contains("没有可用的备份", preview.StderrText);
     }
@@ -31,15 +31,15 @@ public class RecoveryCliIntegrationTests
     public async Task NormalizeInPlace_CanBePreviewedAndRestored()
     {
         using var temp = new TempDirectory();
-        const string original = "  original  \n";
-        string path = temp.WriteFile("note.txt", original);
+        const string ORIGINAL = "  original  \n";
+        string path = temp.WriteFile("note.txt", ORIGINAL);
         string backupPath = BackupRootFor(temp.Path);
 
-        CliResult normalized = await RunCliAsync(temp.Path, "normalize", "note.txt", "--in-place");
+        var normalized = await RunCliAsync(temp.Path, "normalize", "note.txt", "--in-place");
         Assert.Equal(0, normalized.ExitCode);
         Assert.Equal("original\n", File.ReadAllText(path));
 
-        CliResult status = await RunCliAsync(temp.Path, "fuck", "--status");
+        var status = await RunCliAsync(temp.Path, "fuck", "--status");
         Assert.Equal(0, status.ExitCode);
         Assert.Empty(status.StdoutBytes);
         Assert.StartsWith($"[INFO] 备份路径：{backupPath}", status.StderrText, StringComparison.Ordinal);
@@ -47,14 +47,14 @@ public class RecoveryCliIntegrationTests
         Assert.Contains("命令：normalize", status.StderrText);
         Assert.Contains("参数：note.txt --in-place", status.StderrText);
 
-        CliResult statusAndPreview = await RunCliAsync(temp.Path, "fuck", "--status", "--dry-run");
+        var statusAndPreview = await RunCliAsync(temp.Path, "fuck", "--status", "--dry-run");
         Assert.Equal(0, statusAndPreview.ExitCode);
         Assert.Contains("备份时间：", statusAndPreview.StderrText);
         Assert.Contains($"[INFO] 备份路径：{backupPath}", statusAndPreview.StderrText);
         Assert.DoesNotContain("[DRY]", statusAndPreview.StderrText);
         Assert.Equal("original\n", File.ReadAllText(path));
 
-        CliResult preview = await RunCliAsync(temp.Path, "fuck", "--dry-run");
+        var preview = await RunCliAsync(temp.Path, "fuck", "--dry-run");
         Assert.Equal(0, preview.ExitCode);
         Assert.Empty(preview.StdoutBytes);
         Assert.Contains("[DRY] 恢复文件：", preview.StderrText);
@@ -62,11 +62,11 @@ public class RecoveryCliIntegrationTests
         Assert.Contains("未恢复文件", preview.StderrText);
         Assert.Equal("original\n", File.ReadAllText(path));
 
-        CliResult restored = await RunCliAsync(temp.Path, "fuck");
+        var restored = await RunCliAsync(temp.Path, "fuck");
         Assert.Equal(0, restored.ExitCode);
         Assert.Empty(restored.StdoutBytes);
         Assert.Contains("[OK] 恢复文件：", restored.StderrText);
-        Assert.Equal(original, File.ReadAllText(path));
+        Assert.Equal(ORIGINAL, File.ReadAllText(path));
         Assert.Contains("恢复完成", restored.StderrText);
     }
 
@@ -74,20 +74,20 @@ public class RecoveryCliIntegrationTests
     public async Task NewOutputAndCreatedDirectories_AreRemovedByRestore()
     {
         using var temp = new TempDirectory();
-        const string original = "  keep source  \n";
-        string source = temp.WriteFile("note.txt", original);
+        const string ORIGINAL = "  keep source  \n";
+        string source = temp.WriteFile("note.txt", ORIGINAL);
         string outDir = Path.Combine(temp.Path, "new", "deep");
 
-        CliResult normalized = await RunCliAsync(temp.Path, "normalize", source, "--outdir", outDir);
+        var normalized = await RunCliAsync(temp.Path, "normalize", source, "--outdir", outDir);
         Assert.Equal(0, normalized.ExitCode);
         string output = Path.Combine(outDir, "note.txt");
         Assert.True(File.Exists(output));
 
-        CliResult restored = await RunCliAsync(temp.Path, "fuck");
+        var restored = await RunCliAsync(temp.Path, "fuck");
         Assert.Equal(0, restored.ExitCode);
         Assert.False(File.Exists(output));
         Assert.False(Directory.Exists(Path.Combine(temp.Path, "new")));
-        Assert.Equal(original, File.ReadAllText(source));
+        Assert.Equal(ORIGINAL, File.ReadAllText(source));
     }
 
     [Fact]
@@ -112,20 +112,20 @@ public class RecoveryCliIntegrationTests
         ];
         foreach (string[] arguments in rejected)
         {
-            CliResult result = await RunCliAsync(temp.Path, arguments);
+            var result = await RunCliAsync(temp.Path, arguments);
             Assert.Equal(2, result.ExitCode);
             Assert.Empty(result.StdoutBytes);
             Assert.Equal(normalized, File.ReadAllText(path));
         }
 
-        CliResult help = await RunCliAsync(temp.Path, "fuck", "--help");
+        var help = await RunCliAsync(temp.Path, "fuck", "--help");
         Assert.Equal(0, help.ExitCode);
         Assert.Contains("--status", help.StdoutText);
         Assert.Contains("--dry-run", help.StdoutText);
         Assert.Contains("备份路径", help.StdoutText);
         Assert.DoesNotContain("系统临时目录", help.StdoutText);
 
-        CliResult rootHelp = await RunCliAsync(temp.Path, "--help");
+        var rootHelp = await RunCliAsync(temp.Path, "--help");
         Assert.Equal(0, rootHelp.ExitCode);
         Assert.Contains("fuck", rootHelp.StdoutText);
         Assert.DoesNotContain("系统临时目录", rootHelp.StdoutText);
@@ -138,12 +138,12 @@ public class RecoveryCliIntegrationTests
         string source = temp.WriteFile("note.txt", "  new text  \n");
         string output = temp.WriteFile("result.txt", "old result\n");
 
-        CliResult normalized = await RunCliAsync(
+        var normalized = await RunCliAsync(
             temp.Path, "normalize", "note.txt", "--output", "result.txt", "--force");
         Assert.Equal(0, normalized.ExitCode);
         Assert.Equal("new text\n", File.ReadAllText(output));
 
-        CliResult restored = await RunCliAsync(temp.Path, "fuck");
+        var restored = await RunCliAsync(temp.Path, "fuck");
         Assert.Equal(0, restored.ExitCode);
         Assert.Equal("old result\n", File.ReadAllText(output));
     }
@@ -152,32 +152,32 @@ public class RecoveryCliIntegrationTests
     public async Task InvalidBackupRoot_IsReportedWithoutFallback_AndDoesNotBlockPreviews()
     {
         using var temp = new TempDirectory();
-        const string original = "  original  \n";
-        string path = temp.WriteFile("note.txt", original);
-        const string invalidRoot = "relative-backup-root";
+        const string ORIGINAL = "  original  \n";
+        string path = temp.WriteFile("note.txt", ORIGINAL);
+        const string INVALID_ROOT = "relative-backup-root";
 
-        CliResult status = await RunCliCoreAsync(temp.Path, invalidRoot, "fuck", "--status");
+        var status = await RunCliCoreAsync(temp.Path, INVALID_ROOT, "fuck", "--status");
         Assert.Equal(1, status.ExitCode);
         Assert.Empty(status.StdoutBytes);
         Assert.Contains("RANATEXTTOOL_BACKUP_ROOT", status.StderrText);
         Assert.DoesNotContain("尚无备份", status.StderrText);
         Assert.DoesNotContain("[INFO] 备份路径：", status.StderrText);
 
-        CliResult restore = await RunCliCoreAsync(temp.Path, invalidRoot, "fuck");
+        var restore = await RunCliCoreAsync(temp.Path, INVALID_ROOT, "fuck");
         Assert.Equal(1, restore.ExitCode);
         Assert.Contains("RANATEXTTOOL_BACKUP_ROOT", restore.StderrText);
         Assert.DoesNotContain("没有可用的备份", restore.StderrText);
 
-        CliResult dryRun = await RunCliCoreAsync(
-            temp.Path, invalidRoot, "normalize", "note.txt", "--dry-run");
+        var dryRun = await RunCliCoreAsync(
+            temp.Path, INVALID_ROOT, "normalize", "note.txt", "--dry-run");
         Assert.Equal(0, dryRun.ExitCode);
-        Assert.Equal(original, File.ReadAllText(path));
+        Assert.Equal(ORIGINAL, File.ReadAllText(path));
 
-        CliResult write = await RunCliCoreAsync(
-            temp.Path, invalidRoot, "normalize", "note.txt", "--in-place");
+        var write = await RunCliCoreAsync(
+            temp.Path, INVALID_ROOT, "normalize", "note.txt", "--in-place");
         Assert.Equal(1, write.ExitCode);
         Assert.Contains("RANATEXTTOOL_BACKUP_ROOT", write.StderrText);
-        Assert.Equal(original, File.ReadAllText(path));
+        Assert.Equal(ORIGINAL, File.ReadAllText(path));
     }
 
     private static async Task<CliResult> RunCliAsync(string workingDirectory, params string[] arguments)
@@ -193,7 +193,7 @@ public class RecoveryCliIntegrationTests
     {
         string dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
         string runtimeTemp = Path.Combine(workingDirectory, ".ranatexttool-runtime-temp");
-        Directory.CreateDirectory(runtimeTemp);
+        _ = Directory.CreateDirectory(runtimeTemp);
         var startInfo = new ProcessStartInfo
         {
             FileName = dotnet,
@@ -213,12 +213,12 @@ public class RecoveryCliIntegrationTests
             startInfo.ArgumentList.Add(argument);
         }
 
-        using Process process = Process.Start(startInfo)
+        using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Failed to start CLI process.");
         var stdout = new MemoryStream();
         var stderr = new MemoryStream();
-        Task copyOut = process.StandardOutput.BaseStream.CopyToAsync(stdout);
-        Task copyErr = process.StandardError.BaseStream.CopyToAsync(stderr);
+        var copyOut = process.StandardOutput.BaseStream.CopyToAsync(stdout);
+        var copyErr = process.StandardError.BaseStream.CopyToAsync(stderr);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         try
         {

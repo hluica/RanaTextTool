@@ -1,6 +1,10 @@
 # Normalize line endings to LF in the repository.
 * text=auto
 
+# C# sources are checked out as LF on every platform so EditorConfig and
+# dotnet format --verify-no-changes agree between Windows and Linux runners.
+*.cs text eol=lf
+
 # Shell scripts are executed by bash on Linux runners and must stay LF.
 *.sh text eol=lf
 

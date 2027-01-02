@@ -1,11 +1,10 @@
-using System.Security.Cryptography;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.Json;
-
 using Microsoft.Extensions.DependencyInjection;
-
 using RanaTextTool.Models;
 using RanaTextTool.Services.Interfaces;
+using RanaTextTool.Services.Recovery;
 using RanaTextTool.Utils;
 
 namespace RanaTextTool.Services;
@@ -13,7 +12,7 @@ namespace RanaTextTool.Services;
 /// <summary>当前用户备份目录中的单恢复点存储、备份会话以及恢复执行入口。</summary>
 public sealed partial class RecoveryService : IRecoveryService
 {
-    private const int CurrentSchemaVersion = 1;
+    private const int CURRENT_SCHEMA_VERSION = 1;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -53,7 +52,7 @@ public sealed partial class RecoveryService : IRecoveryService
         }
 
         EnsureRoot();
-        RecoveryLock heldLock = AcquireExclusiveLock();
+        var heldLock = AcquireExclusiveLock();
         RunBackupSession? session = null;
         try
         {
@@ -145,7 +144,7 @@ public sealed partial class RecoveryService : IRecoveryService
     {
         try
         {
-            RecoveryManifest manifest = ReadManifest();
+            var manifest = ReadManifest();
             string? error = ValidateManifest(manifest, verifyPayloads: true);
             return error is null
                 ? new RecoveryStatusResult(true, true, null, manifest, backupPath)
@@ -158,35 +157,22 @@ public sealed partial class RecoveryService : IRecoveryService
         }
     }
 
-    private static bool CouldWriteFiles(TextJobRequest request, JobPlan plan)
-    {
-        if (request.Diff)
-        {
-            return plan.DiffReportPath is not null;
-        }
-
-        if (request.DryRun)
-        {
-            return false;
-        }
-
-        return plan.Jobs.Count > 0;
-    }
+    private static bool CouldWriteFiles(TextJobRequest request, JobPlan plan) => request.Diff ? plan.DiffReportPath is not null : !request.DryRun && plan.Jobs.Count > 0;
 
     private void EnsureRoot()
     {
         bool created = false;
         try
         {
-            EntryKind kind = ValidateRootEntry();
+            var kind = ValidateRootEntry();
             if (kind == EntryKind.None)
             {
-                Directory.CreateDirectory(_root);
+                _ = Directory.CreateDirectory(_root);
                 created = true;
             }
 
             ValidateRootPermissions(created);
-            Directory.CreateDirectory(_runsDirectory);
+            _ = Directory.CreateDirectory(_runsDirectory);
         }
         catch (RecoveryException)
         {
@@ -210,18 +196,10 @@ public sealed partial class RecoveryService : IRecoveryService
 
     private EntryKind ValidateRootEntry()
     {
-        EntryKind kind = ClassifyPath(_root);
-        if (kind == EntryKind.Symlink)
-        {
-            throw new RecoveryException("备份根目录不能是符号链接，拒绝使用。");
-        }
-
-        if (kind == EntryKind.File)
-        {
-            throw new RecoveryException("备份根路径被普通文件占用，拒绝使用。");
-        }
-
-        return kind;
+        var kind = ClassifyPath(_root);
+        return kind == EntryKind.Symlink
+            ? throw new RecoveryException("备份根目录不能是符号链接，拒绝使用。")
+            : kind == EntryKind.File ? throw new RecoveryException("备份根路径被普通文件占用，拒绝使用。") : kind;
     }
 
     private void ValidateExistingRootForRead()
@@ -251,15 +229,15 @@ public sealed partial class RecoveryService : IRecoveryService
             return;
         }
 
-        UnixFileMode privateMode =
+        var privateMode =
             UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
         if (created)
         {
             File.SetUnixFileMode(_root, privateMode);
         }
 
-        UnixFileMode current = File.GetUnixFileMode(_root);
-        UnixFileMode shared = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+        var current = File.GetUnixFileMode(_root);
+        var shared = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
             | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
         if ((current & shared) != 0 || current != privateMode)
         {
@@ -371,7 +349,7 @@ public sealed partial class RecoveryService : IRecoveryService
 
     private RecoveryInvocation BuildInvocation()
     {
-        string[] arguments = _invocation.Arguments.ToArray();
+        string[] arguments = [.. _invocation.Arguments];
         int commandIndex = Array.FindIndex(
             arguments,
             value => value is "normalize" or "convert");
@@ -394,7 +372,7 @@ public sealed partial class RecoveryService : IRecoveryService
 
     private string? ValidateManifest(RecoveryManifest manifest, bool verifyPayloads)
     {
-        if (manifest.SchemaVersion != CurrentSchemaVersion)
+        if (manifest.SchemaVersion != CURRENT_SCHEMA_VERSION)
         {
             return $"不支持的恢复点版本：{manifest.SchemaVersion}。";
         }
@@ -417,7 +395,7 @@ public sealed partial class RecoveryService : IRecoveryService
         }
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        foreach (RecoveryEntry entry in manifest.Entries)
+        foreach (var entry in manifest.Entries)
         {
             if (string.IsNullOrWhiteSpace(entry.Id) || !ids.Add(entry.Id))
             {
@@ -486,7 +464,7 @@ public sealed partial class RecoveryService : IRecoveryService
             }
         }
 
-        foreach (RecoveryScratchEntry scratch in manifest.ScratchEntries)
+        foreach (var scratch in manifest.ScratchEntries)
         {
             if (!IsNormalizedAbsolutePath(scratch.Path))
             {
@@ -526,7 +504,7 @@ public sealed partial class RecoveryService : IRecoveryService
 
         string full = Path.GetFullPath(Path.Combine(_root, entry.PayloadPath));
         string prefix = Path.TrimEndingDirectorySeparator(_root) + Path.DirectorySeparatorChar;
-        StringComparison comparison = OperatingSystem.IsWindows()
+        var comparison = OperatingSystem.IsWindows()
             ? StringComparison.OrdinalIgnoreCase
             : StringComparison.Ordinal;
         string runsPrefix = Path.TrimEndingDirectorySeparator(_runsDirectory) + Path.DirectorySeparatorChar;
@@ -594,17 +572,11 @@ public sealed partial class RecoveryService : IRecoveryService
         try
         {
             byte* buffer = stackalloc byte[256];
-            if (StatPath(path, buffer) != 0)
-            {
-                return null;
-            }
-
-            if (OperatingSystem.IsMacOS())
-            {
-                return *(uint*)(buffer + 16);
-            }
-
-            return RuntimeInformation.ProcessArchitecture == Architecture.X64
+            return StatPath(path, buffer) != 0
+                ? null
+                : OperatingSystem.IsMacOS()
+                ? *(uint*)(buffer + 16)
+                : RuntimeInformation.ProcessArchitecture == Architecture.X64
                 ? *(uint*)(buffer + 28)
                 : *(uint*)(buffer + 24);
         }
@@ -657,8 +629,8 @@ public sealed partial class RecoveryService : IRecoveryService
             _request = request;
             _plan = plan;
             _runDirectory = Path.Combine(service._runsDirectory, _runId);
-            Directory.CreateDirectory(_runDirectory);
-            Directory.CreateDirectory(Path.Combine(_runDirectory, "payload"));
+            _ = Directory.CreateDirectory(_runDirectory);
+            _ = Directory.CreateDirectory(Path.Combine(_runDirectory, "payload"));
         }
 
         public void Prepare()
@@ -668,29 +640,29 @@ public sealed partial class RecoveryService : IRecoveryService
                 if (_plan.DiffReportPath is not null)
                 {
                     string reportPath = _plan.DiffReportPath;
-                    EntryKind reportKind = ClassifyPath(reportPath);
+                    var reportKind = ClassifyPath(reportPath);
                     if (reportKind == EntryKind.None)
                     {
                         AddAbsent(reportPath);
                     }
                     else if (reportKind != EntryKind.Directory)
                     {
-                        TryPrepareExisting(reportPath);
+                        _ = TryPrepareExisting(reportPath);
                     }
                 }
 
                 return;
             }
 
-            foreach (TextJob job in _plan.Jobs)
+            foreach (var job in _plan.Jobs)
             {
                 if (job.InPlace)
                 {
-                    TryPrepareExisting(job.SourcePath);
+                    _ = TryPrepareExisting(job.SourcePath);
                     continue;
                 }
 
-                EntryKind kind = ClassifyPath(job.DestinationPath);
+                var kind = ClassifyPath(job.DestinationPath);
                 if (kind == EntryKind.Directory)
                 {
                     continue;
@@ -702,7 +674,7 @@ public sealed partial class RecoveryService : IRecoveryService
                 }
                 else if (_request.Force)
                 {
-                    TryPrepareExisting(job.DestinationPath);
+                    _ = TryPrepareExisting(job.DestinationPath);
                 }
             }
         }
@@ -714,7 +686,7 @@ public sealed partial class RecoveryService : IRecoveryService
                 return;
             }
 
-            AddFileEntry(path, originalBytes, originalMetadata);
+            _ = AddFileEntry(path, originalBytes, originalMetadata);
             if (_active)
             {
                 Persist();
@@ -724,9 +696,9 @@ public sealed partial class RecoveryService : IRecoveryService
         public void RecordMutation(string path)
         {
             string key = PathComparer.Key(path);
-            if (!_entries.TryGetValue(key, out RecoveryEntry? entry))
+            if (!_entries.TryGetValue(key, out _))
             {
-                EntryKind kind = ClassifyPath(path);
+                var kind = ClassifyPath(path);
                 if (kind == EntryKind.None)
                 {
                     AddAbsent(path);
@@ -741,7 +713,7 @@ public sealed partial class RecoveryService : IRecoveryService
                 }
             }
 
-            entry = _entries[key];
+            var entry = _entries[key];
             entry.Affected = true;
             CaptureAncestorIdentities(entry, path);
             AddMissingDirectories(entry, path);
@@ -763,12 +735,12 @@ public sealed partial class RecoveryService : IRecoveryService
 
             _manifest = new RecoveryManifest
             {
-                SchemaVersion = CurrentSchemaVersion,
+                SchemaVersion = CURRENT_SCHEMA_VERSION,
                 RunId = _runId,
                 CommittedAt = now,
                 Invocation = _service.BuildInvocation(),
-                Entries = _entries.Values.ToList(),
-                ScratchEntries = _scratch.ToList(),
+                Entries = [.. _entries.Values],
+                ScratchEntries = [.. _scratch],
             };
             Persist();
             _active = true;
@@ -777,7 +749,7 @@ public sealed partial class RecoveryService : IRecoveryService
 
         public void CompleteMutation(string path)
         {
-            if (!_entries.TryGetValue(PathComparer.Key(path), out RecoveryEntry? entry))
+            if (!_entries.TryGetValue(PathComparer.Key(path), out var entry))
             {
                 return;
             }
@@ -787,7 +759,7 @@ public sealed partial class RecoveryService : IRecoveryService
             {
                 if (Directory.Exists(directory)
                     && !entry.Ancestors.Any(ancestor => PathComparer.Comparer.Equals(ancestor.Path, directory))
-                    && PlatformFileIdentity.TryGet(directory, out FileIdentity identity))
+                    && PlatformFileIdentity.TryGet(directory, out var identity))
                 {
                     entry.Ancestors.Add(new RecoveryAncestorIdentity { Path = directory, Identity = identity });
                 }
@@ -813,14 +785,14 @@ public sealed partial class RecoveryService : IRecoveryService
             }
             catch (Exception)
             {
-                _scratch.RemoveAll(item => string.Equals(item.Path, path, StringComparison.Ordinal));
+                _ = _scratch.RemoveAll(item => string.Equals(item.Path, path, StringComparison.Ordinal));
                 throw;
             }
         }
 
         public void TemporaryFileCreated(string path)
         {
-            RecoveryScratchEntry? item = _scratch.LastOrDefault(
+            var item = _scratch.LastOrDefault(
                 candidate => string.Equals(candidate.Path, path, StringComparison.Ordinal));
             if (item is null)
             {
@@ -828,7 +800,7 @@ public sealed partial class RecoveryService : IRecoveryService
             }
 
             item.Created = true;
-            if (PlatformFileIdentity.TryGet(path, out FileIdentity identity))
+            if (PlatformFileIdentity.TryGet(path, out var identity))
             {
                 item.Identity = identity;
             }
@@ -838,7 +810,7 @@ public sealed partial class RecoveryService : IRecoveryService
 
         public void TemporaryFileRemoved(string path)
         {
-            _scratch.RemoveAll(candidate => string.Equals(candidate.Path, path, StringComparison.Ordinal));
+            _ = _scratch.RemoveAll(candidate => string.Equals(candidate.Path, path, StringComparison.Ordinal));
             if (_active)
             {
                 try
@@ -852,10 +824,7 @@ public sealed partial class RecoveryService : IRecoveryService
             }
         }
 
-        private bool TryPrepareExisting(string path)
-        {
-            return TryCreateExistingEntry(path);
-        }
+        private bool TryPrepareExisting(string path) => TryCreateExistingEntry(path);
 
         private bool TryCreateExistingEntry(string path)
         {
@@ -864,7 +833,7 @@ public sealed partial class RecoveryService : IRecoveryService
                 return true;
             }
 
-            EntryKind kind = ClassifyPath(path, out string? linkTarget, out bool linkIsDirectory);
+            var kind = ClassifyPath(path, out string? linkTarget, out bool linkIsDirectory);
             if (kind == EntryKind.Symlink)
             {
                 _entries[PathComparer.Key(path)] = new RecoveryEntry
@@ -884,7 +853,7 @@ public sealed partial class RecoveryService : IRecoveryService
                 return false;
             }
 
-            FileMetadataSnapshot? metadata = _service._metadataPreserver.Capture(path);
+            var metadata = _service._metadataPreserver.Capture(path);
             byte[] bytes;
             try
             {
@@ -897,7 +866,7 @@ public sealed partial class RecoveryService : IRecoveryService
 
             try
             {
-                AddFileEntry(path, bytes, metadata);
+                _ = AddFileEntry(path, bytes, metadata);
             }
             catch (RecoveryException)
             {
@@ -915,7 +884,7 @@ public sealed partial class RecoveryService : IRecoveryService
             try
             {
                 string payloadDirectory = Path.GetDirectoryName(payload)!;
-                Directory.CreateDirectory(payloadDirectory);
+                _ = Directory.CreateDirectory(payloadDirectory);
                 using (var stream = new FileStream(
                            payload,
                            FileMode.CreateNew,
@@ -971,7 +940,7 @@ public sealed partial class RecoveryService : IRecoveryService
             string? directory = Path.GetDirectoryName(Path.GetFullPath(path));
             while (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
             {
-                EntryKind kind = ClassifyPath(directory);
+                var kind = ClassifyPath(directory);
                 if (kind != EntryKind.None)
                 {
                     break;
@@ -1000,7 +969,7 @@ public sealed partial class RecoveryService : IRecoveryService
             {
                 if (Directory.Exists(directory) && seen.Add(directory))
                 {
-                    if (PlatformFileIdentity.TryGet(directory, out FileIdentity identity))
+                    if (PlatformFileIdentity.TryGet(directory, out var identity))
                     {
                         entry.Ancestors.Add(new RecoveryAncestorIdentity { Path = directory, Identity = identity });
                     }
@@ -1026,8 +995,8 @@ public sealed partial class RecoveryService : IRecoveryService
                 throw new RecoveryException("恢复点尚未提交。");
             }
 
-            _manifest.Entries = _entries.Values.ToList();
-            _manifest.ScratchEntries = _scratch.ToList();
+            _manifest.Entries = [.. _entries.Values];
+            _manifest.ScratchEntries = [.. _scratch];
             _service.WriteManifest(_manifest);
         }
 

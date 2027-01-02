@@ -43,7 +43,7 @@ public static class TextSemantics
             return false;
         }
 
-        UnicodeCategory category = Rune.GetUnicodeCategory(rune);
+        var category = Rune.GetUnicodeCategory(rune);
         return IsAlwaysDeleted(rune)
             || IsAttachedZeroWidth(rune)
             || category is UnicodeCategory.Control or UnicodeCategory.Format;
@@ -54,7 +54,7 @@ public static class TextSemantics
         var builder = new StringBuilder(text.Length);
         bool hasBase = false;
 
-        foreach (Rune rune in text.EnumerateRunes())
+        foreach (var rune in text.EnumerateRunes())
         {
             if (IsAlwaysDeleted(rune))
             {
@@ -73,7 +73,7 @@ public static class TextSemantics
 
             AppendRune(builder, rune);
 
-            UnicodeCategory category = Rune.GetUnicodeCategory(rune);
+            var category = Rune.GetUnicodeCategory(rune);
             if (IsWhitespace(rune) || category == UnicodeCategory.Control)
             {
                 hasBase = false;
@@ -123,12 +123,12 @@ public static class TextSemantics
     {
         var builder = new StringBuilder(text.Length);
 
-        foreach (Rune rune in text.EnumerateRunes())
+        foreach (var rune in text.EnumerateRunes())
         {
             int value = rune.Value;
-            if (value is >= 0xFF10 and <= 0xFF19
-                or >= 0xFF21 and <= 0xFF3A
-                or >= 0xFF41 and <= 0xFF5A)
+            if (value is (>= 0xFF10 and <= 0xFF19)
+                or (>= 0xFF21 and <= 0xFF3A)
+                or (>= 0xFF41 and <= 0xFF5A))
             {
                 AppendRune(builder, new Rune(value - 0xFEE0));
             }
@@ -145,7 +145,7 @@ public static class TextSemantics
     {
         var builder = new StringBuilder(text.Length);
 
-        foreach (Rune rune in text.EnumerateRunes())
+        foreach (var rune in text.EnumerateRunes())
         {
             switch (rune.Value)
             {
@@ -187,7 +187,7 @@ public static class TextSemantics
                     end++;
                 }
 
-                result.Append('%');
+                _ = result.Append('%');
                 index = end;
             }
             else if (IsEllipsisTrigger(ch))
@@ -198,20 +198,13 @@ public static class TextSemantics
                     end++;
                 }
 
-                if (end - index >= 2)
-                {
-                    result.Append("……");
-                }
-                else
-                {
-                    result.Append(ch);
-                }
+                _ = end - index >= 2 ? result.Append("……") : result.Append(ch);
 
                 index = end;
             }
             else
             {
-                result.Append(ch);
+                _ = result.Append(ch);
                 index++;
             }
         }
@@ -226,7 +219,7 @@ public static class TextSemantics
     {
         var builder = new StringBuilder(text.Length);
 
-        foreach (Rune rune in text.EnumerateRunes())
+        foreach (var rune in text.EnumerateRunes())
         {
             if (!IsDiffEscaped(rune))
             {
@@ -236,13 +229,13 @@ public static class TextSemantics
 
             if (rune.Value <= 0xFFFF)
             {
-                builder.Append("\\u");
-                builder.Append(rune.Value.ToString("x4", CultureInfo.InvariantCulture));
+                _ = builder.Append("\\u");
+                _ = builder.Append(rune.Value.ToString("x4", CultureInfo.InvariantCulture));
             }
             else
             {
-                builder.Append("\\U");
-                builder.Append(rune.Value.ToString("x8", CultureInfo.InvariantCulture));
+                _ = builder.Append("\\U");
+                _ = builder.Append(rune.Value.ToString("x8", CultureInfo.InvariantCulture));
             }
         }
 
@@ -253,7 +246,7 @@ public static class TextSemantics
     {
         Span<char> buffer = stackalloc char[2];
         int written = rune.EncodeToUtf16(buffer);
-        builder.Append(buffer[..written]);
+        _ = builder.Append(buffer[..written]);
     }
 
     private static HashSet<Rune> BuildSet(IEnumerable<(int Start, int End)> ranges)
@@ -263,7 +256,7 @@ public static class TextSemantics
         {
             for (int value = start; value <= end; value++)
             {
-                set.Add(new Rune(value));
+                _ = set.Add(new Rune(value));
             }
         }
 

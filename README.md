@@ -421,12 +421,16 @@ dotnet tool install RanaTextTool --global --add-source <Source_Path> [--version 
 ### 构建与测试
 
 ```bash
+dotnet format RanaTextTool.slnx
+dotnet format RanaTextTool.slnx --verify-no-changes --severity warn
 dotnet build RanaTextTool.slnx
 dotnet test tests/RanaTextTool.Tests/RanaTextTool.Tests.csproj
 dotnet pack RanaTextTool.csproj
 ```
 
 项目使用 `RanaTextTool.slnx` 解决方案组织主工程与测试工程，SDK 版本由 `global.json` 固定，依赖版本由两个 `packages.lock.json` 锁定；CI 使用 `dotnet restore RanaTextTool.slnx --locked-mode` 还原并分别在 Windows 与 Linux 上运行测试。测试项目位于 `tests/RanaTextTool.Tests/`。架构、处理规则与实现细节见[设计文档](docs/reference-design.md)；运行前备份与 `fuck` 恢复的行为契约见 [fuck 命令设计](docs/fuck-command-design.md)。
+
+代码风格由根目录的 `.editorconfig` 定义，`Directory.Build.props` 中的 `EnforceCodeStyleInBuild=true` 让 `dotnet build` 在构建期报告 IDE 代码风格诊断；CI 使用 `-p:TreatWarningsAsErrors=true` 将警告视为错误，并在 Windows 与 Linux 上运行 `dotnet format RanaTextTool.slnx --no-restore --verify-no-changes --severity warn` 校验格式。
 
 ## 许可证
 

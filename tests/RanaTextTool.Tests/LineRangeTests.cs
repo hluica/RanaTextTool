@@ -16,7 +16,7 @@ public class LineRangeTests
     public void ParsesValidRanges(
         string text, long start, long end, bool leftInclusive, bool rightInclusive)
     {
-        Assert.True(LineRange.TryParse(text, out LineRange? parsed, out string? error), error);
+        Assert.True(LineRange.TryParse(text, out var parsed, out string? error), error);
         Assert.Equal(new BigInteger(start), parsed!.Start);
         Assert.Equal(new BigInteger(end), parsed.End);
         Assert.Equal(leftInclusive, parsed.LeftInclusive);
@@ -36,7 +36,7 @@ public class LineRangeTests
     [InlineData("")]
     public void RejectsMalformedOrInvalidRanges(string text)
     {
-        Assert.False(LineRange.TryParse(text, out LineRange? parsed, out string? error));
+        Assert.False(LineRange.TryParse(text, out var parsed, out string? error));
         Assert.Null(parsed);
         Assert.False(string.IsNullOrWhiteSpace(error));
     }
@@ -53,8 +53,8 @@ public class LineRangeTests
     [InlineData("(1, 999999999999999999999999999999]", 5, 2, 5)]
     public void ResolvesAndClipsRanges(string text, int lineCount, int? low, int? high)
     {
-        LineRange range = TestData.Range(text);
-        (int Low, int High)? resolved = range.Resolve(lineCount);
+        var range = TestData.Range(text);
+        var resolved = range.Resolve(lineCount);
 
         if (low is null)
         {
@@ -73,9 +73,9 @@ public class LineRangeTests
             [TestData.Range("[1, 5]"), TestData.Range("(10, 20]"), TestData.Range("[4, 7]")],
             [TestData.Range("[3, 5]")]);
 
-        Assert.Equal(new[] { (1, 2), (6, 7), (11, 20) }, selection.Resolve(20));
-        Assert.Equal(new[] { (1, 2), (6, 7), (11, 15) }, selection.Resolve(15));
-        Assert.Equal(new[] { (1, 2), (6, 7) }, selection.Resolve(10));
+        Assert.Equal([(1, 2), (6, 7), (11, 20)], selection.Resolve(20));
+        Assert.Equal([(1, 2), (6, 7), (11, 15)], selection.Resolve(15));
+        Assert.Equal([(1, 2), (6, 7)], selection.Resolve(10));
         Assert.Empty(selection.Resolve(0));
     }
 
@@ -83,7 +83,7 @@ public class LineRangeTests
     public void LineSelection_WithoutIncludes_StartsFromWholeFile()
     {
         var selection = new LineSelection([], [TestData.Range("[3, 4]")]);
-        Assert.Equal(new[] { (1, 2), (5, 6) }, selection.Resolve(6));
+        Assert.Equal([(1, 2), (5, 6)], selection.Resolve(6));
     }
 
     [Fact]
@@ -92,13 +92,13 @@ public class LineRangeTests
         var selection = new LineSelection(
             [TestData.Range("[1, 2]"), TestData.Range("[3, 4]")],
             []);
-        Assert.Equal(new[] { (1, 4) }, selection.Resolve(6));
+        Assert.Equal([(1, 4)], selection.Resolve(6));
     }
 
     [Fact]
     public void HugeEndpoints_AreClampedRatherThanOverflowing()
     {
-        LineRange range = TestData.Range("(1, 999999999999999999999999999999999999]");
+        var range = TestData.Range("(1, 999999999999999999999999999999999999]");
         Assert.Equal((2, 100), range.Resolve(100));
     }
 }

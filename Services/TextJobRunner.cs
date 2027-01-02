@@ -50,7 +50,7 @@ public sealed class TextJobRunner(
         try
         {
             bool abortRun = false;
-            foreach (TextJob job in plan.Jobs)
+            foreach (var job in plan.Jobs)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 string srcLabel = PathDisplay.Display(job.SourcePath);
@@ -149,22 +149,22 @@ public sealed class TextJobRunner(
         CancellationToken cancellationToken)
     {
         if (!TryPrepareSourceAccess(
-                request, job, srcLabel, summary, out IFilePermissionGrant? permissionGrant, out FileMetadataSnapshot? originalMetadata))
+                request, job, srcLabel, summary, out var permissionGrant, out var originalMetadata))
         {
             return;
         }
 
         // 方法结束时释放；另存模式读完源文件后立即释放，确保沿用原始权限位。
-        using IFilePermissionGrant? accessGrant = permissionGrant;
+        using var accessGrant = permissionGrant;
 
         byte[] data = File.ReadAllBytes(job.SourcePath);
         if (!job.InPlace)
         {
             accessGrant?.Dispose();
         }
-        else if (backupSession is not null)
+        else
         {
-            backupSession.EnsureInPlaceSnapshot(
+            backupSession?.EnsureInPlaceSnapshot(
                 job.SourcePath,
                 data,
                 originalMetadata ?? _metadataPreserver.Capture(job.SourcePath));
@@ -181,7 +181,7 @@ public sealed class TextJobRunner(
             return;
         }
 
-        DecodedDocument document = _codecService.Decode(data, request.DecodeEncodingName);
+        var document = _codecService.Decode(data, request.DecodeEncodingName);
         string normalized = _textTransformer.Transform(document.Text, request.Transform, request.Selection);
         bool changed = !string.Equals(normalized, document.Text, StringComparison.Ordinal);
 
@@ -200,7 +200,7 @@ public sealed class TextJobRunner(
                 return;
             }
 
-            diffReport.Append(diff);
+            _ = diffReport.Append(diff);
             summary.Record(JobOutcome.Updated);
             if (!request.Quiet)
             {
@@ -289,7 +289,7 @@ public sealed class TextJobRunner(
         grant = null;
         originalMetadata = null;
 
-        FilePermissionStatus permissions = _permissionService.Check(job.SourcePath, job.InPlace);
+        var permissions = _permissionService.Check(job.SourcePath, job.InPlace);
         bool missingRead = !permissions.CanRead;
         bool missingWrite = job.InPlace && !permissions.CanWrite;
         if (!missingRead && !missingWrite)
@@ -307,11 +307,7 @@ public sealed class TextJobRunner(
         {
             // 授权会改变源文件模式／ACL，必须在此之前捕获真正的原始元数据，
             // 替换完成后再按这份快照恢复。
-            originalMetadata = _metadataPreserver.Capture(job.SourcePath);
-            if (originalMetadata is null)
-            {
-                throw new TextProcessingException("无法在临时授权前捕获源文件元数据，已取消本次临时授权。");
-            }
+            originalMetadata = _metadataPreserver.Capture(job.SourcePath) ?? throw new TextProcessingException("无法在临时授权前捕获源文件元数据，已取消本次临时授权。");
         }
 
         try
@@ -360,13 +356,10 @@ public sealed class TextJobRunner(
         _output.Error($"[ERR] {srcLabel}：{exception.Message}");
     }
 
-    private static bool IsExpectedFileError(Exception exception)
-    {
-        return exception is TextProcessingException
+    private static bool IsExpectedFileError(Exception exception) => exception is TextProcessingException
             or IOException
             or UnauthorizedAccessException
             or System.Security.SecurityException;
-    }
 
     private void PrintSummary(
         TextJobRequest request,

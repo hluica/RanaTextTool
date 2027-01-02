@@ -26,7 +26,7 @@ public sealed class FuckCommand(
             return Task.FromResult(ShowStatus());
         }
 
-        RecoveryRestoreResult result = _recovery.Restore(settings.DryRun, _output, cancellationToken);
+        var result = _recovery.Restore(settings.DryRun, _output, cancellationToken);
         string tag = result.HasFailures ? "[ERROR]" : "[SUCCESS]";
         string counts = $"恢复 {result.Restored} 个文件，删除 {result.Deleted} 个，创建目录 {result.CreatedDirectories} 个，"
             + $"移除目录 {result.RemovedDirectories} 个，清理临时文件 {result.CleanedTemporaryFiles} 个，失败 {result.Failed} 个";
@@ -44,7 +44,7 @@ public sealed class FuckCommand(
 
     private int ShowStatus()
     {
-        RecoveryStatusResult status = _recovery.GetStatus();
+        var status = _recovery.GetStatus();
         if (status.BackupPath is null)
         {
             _output.Error($"[ERR] {status.Error ?? "无法确定备份路径。"}");
@@ -70,8 +70,8 @@ public sealed class FuckCommand(
             return 1;
         }
 
-        RecoveryManifest manifest = status.Manifest;
-        DateTimeOffset committed = manifest.CommittedAt;
+        var manifest = status.Manifest;
+        var committed = manifest.CommittedAt;
         string withOffset = committed.ToString("yyyy-MM-ddTHH:mm:ss.fffzzz", CultureInfo.InvariantCulture);
         string utc = committed.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
         _output.Info($"[INFO] 备份时间：{withOffset}（{utc}）");
@@ -93,28 +93,19 @@ public sealed class FuckCommand(
         {
             if (index > 0)
             {
-                builder.Append(' ');
+                _ = builder.Append(' ');
             }
 
-            builder.Append(QuoteArgument(arguments[index]));
+            _ = builder.Append(QuoteArgument(arguments[index]));
         }
 
         return builder.ToString();
     }
 
-    private static string QuoteArgument(string argument)
-    {
-        if (argument.Length == 0)
-        {
-            return "\"\"";
-        }
-
-        if (!argument.Any(char.IsWhiteSpace) && !argument.Contains('"', StringComparison.Ordinal))
-        {
-            return argument;
-        }
-
-        return "\"" + argument.Replace("\\", "\\\\", StringComparison.Ordinal)
+    private static string QuoteArgument(string argument) => argument.Length == 0
+            ? "\"\""
+            : !argument.Any(char.IsWhiteSpace) && !argument.Contains('"', StringComparison.Ordinal)
+            ? argument
+            : "\"" + argument.Replace("\\", "\\\\", StringComparison.Ordinal)
             .Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
-    }
 }

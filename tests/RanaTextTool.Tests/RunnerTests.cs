@@ -32,10 +32,10 @@ public class RunnerTests
         using var temp = new TempDirectory();
         string input = temp.WriteFile("same.txt", "already\n");
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input);
-        JobPlan plan = Plan(request);
+        var request = Request(input);
+        var plan = Plan(request);
 
-        RunSummary summary = Runner(output).Run(request, plan, CancellationToken.None);
+        var summary = Runner(output).Run(request, plan, CancellationToken.None);
 
         string destination = temp.FileName("same.normalized.txt");
         Assert.Equal(1, summary.Updated);
@@ -53,12 +53,12 @@ public class RunnerTests
         string input = temp.WriteFile("same.txt", "already\n");
         DateTime oldTime = new(2001, 2, 3, 4, 5, 6, DateTimeKind.Utc);
         File.SetLastWriteTimeUtc(input, oldTime);
-        DateTime before = File.GetLastWriteTimeUtc(input);
+        var before = File.GetLastWriteTimeUtc(input);
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { InPlace = true };
-        JobPlan plan = Plan(request);
+        var request = Request(input) with { InPlace = true };
+        var plan = Plan(request);
 
-        RunSummary summary = Runner(output).Run(request, plan, CancellationToken.None);
+        var summary = Runner(output).Run(request, plan, CancellationToken.None);
 
         Assert.Equal(1, summary.Unchanged);
         Assert.Equal("already\n", File.ReadAllText(input));
@@ -76,12 +76,12 @@ public class RunnerTests
 
         using var temp = new TempDirectory();
         string input = temp.WriteFile("a.txt", "  a  \n");
-        UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead;
+        var mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead;
         File.SetUnixFileMode(input, mode);
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input);
+        var request = Request(input);
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Updated);
         Assert.Equal(mode, File.GetUnixFileMode(temp.FileName("a.normalized.txt")));
@@ -98,12 +98,12 @@ public class RunnerTests
 
         using var temp = new TempDirectory();
         string input = temp.WriteFile("a.txt", "  x  \n");
-        UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead;
+        var mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead;
         File.SetUnixFileMode(input, mode);
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { InPlace = true };
+        var request = Request(input) with { InPlace = true };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Updated);
         Assert.Equal("x\n", File.ReadAllText(input));
@@ -120,12 +120,12 @@ public class RunnerTests
 
         using var temp = new TempDirectory();
         string input = temp.WriteFile("a.txt", "  x  \n");
-        UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
+        var mode = UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
         File.SetUnixFileMode(input, mode);
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { InPlace = true };
+        var request = Request(input) with { InPlace = true };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Skipped);
         Assert.Equal(0, summary.Updated);
@@ -149,12 +149,12 @@ public class RunnerTests
 
         using var temp = new TempDirectory();
         string input = temp.WriteFile("a.txt", "  x  \n");
-        UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
+        var mode = UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
         File.SetUnixFileMode(input, mode);
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { InPlace = true, Force = true };
+        var request = Request(input) with { InPlace = true, Force = true };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Updated);
         Assert.Empty(output.Errors);
@@ -168,9 +168,9 @@ public class RunnerTests
         using var temp = new TempDirectory();
         string input = temp.WriteFile("a.txt", "  a  \n");
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { DryRun = true };
+        var request = Request(input) with { DryRun = true };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Updated);
         Assert.False(File.Exists(temp.FileName("a.normalized.txt")));
@@ -188,9 +188,9 @@ public class RunnerTests
         string input = temp.WriteFile("a.txt", "  a  \n");
         string existingDestination = temp.WriteFile("a.normalized.txt", "old-dest");
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { Diff = true };
+        var request = Request(input) with { Diff = true };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Updated);
         Assert.Equal("  a  \n", File.ReadAllText(input));
@@ -211,9 +211,9 @@ public class RunnerTests
         string input = temp.WriteFile("ok.txt", "ok\n");
         string report = temp.FileName("changes.diff");
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { Diff = true, DiffOutput = report };
+        var request = Request(input) with { Diff = true, DiffOutput = report };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Unchanged);
         Assert.True(File.Exists(report));
@@ -233,16 +233,16 @@ public class RunnerTests
         string destination = temp.WriteFile("a.normalized.txt", "old");
 
         var skippedOutput = new RecordingOutput();
-        TextJobRequest noForce = Request(input);
-        RunSummary skipped = Runner(skippedOutput).Run(noForce, Plan(noForce), CancellationToken.None);
+        var noForce = Request(input);
+        var skipped = Runner(skippedOutput).Run(noForce, Plan(noForce), CancellationToken.None);
 
         Assert.Equal(1, skipped.Skipped);
         Assert.Equal("old", File.ReadAllText(destination));
         Assert.Contains(skippedOutput.Infos, line => line.StartsWith("[SKIP] ", StringComparison.Ordinal));
 
         var forcedOutput = new RecordingOutput();
-        TextJobRequest force = noForce with { Force = true };
-        RunSummary updated = Runner(forcedOutput).Run(force, Plan(force), CancellationToken.None);
+        var force = noForce with { Force = true };
+        var updated = Runner(forcedOutput).Run(force, Plan(force), CancellationToken.None);
 
         Assert.Equal(1, updated.Updated);
         Assert.Equal("a\n", File.ReadAllText(destination));
@@ -256,24 +256,24 @@ public class RunnerTests
         string input = temp.WriteBytes("utf16.txt", utf16Le);
 
         var skippedOutput = new RecordingOutput();
-        TextJobRequest auto = Request(input) with { InPlace = true };
-        RunSummary skipped = Runner(skippedOutput).Run(auto, Plan(auto), CancellationToken.None);
+        var auto = Request(input) with { InPlace = true };
+        var skipped = Runner(skippedOutput).Run(auto, Plan(auto), CancellationToken.None);
 
         Assert.Equal(1, skipped.Skipped);
         Assert.Contains(skippedOutput.Infos, line => line.Contains("疑似二进制文件", StringComparison.Ordinal));
         Assert.Equal(utf16Le, File.ReadAllBytes(input));
 
         var encodeOnlyOutput = new RecordingOutput();
-        TextJobRequest encodeOnly = auto with { EncodeEncodingName = "utf-8" };
-        RunSummary encodeOnlySkipped = Runner(encodeOnlyOutput).Run(encodeOnly, Plan(encodeOnly), CancellationToken.None);
+        var encodeOnly = auto with { EncodeEncodingName = "utf-8" };
+        var encodeOnlySkipped = Runner(encodeOnlyOutput).Run(encodeOnly, Plan(encodeOnly), CancellationToken.None);
 
         Assert.Equal(1, encodeOnlySkipped.Skipped);
         Assert.Contains(encodeOnlyOutput.Infos, line => line.Contains("疑似二进制文件", StringComparison.Ordinal));
         Assert.Equal(utf16Le, File.ReadAllBytes(input));
 
         var forcedOutput = new RecordingOutput();
-        TextJobRequest explicitUtf16 = auto with { DecodeEncodingName = "utf-16-le" };
-        RunSummary updated = Runner(forcedOutput).Run(explicitUtf16, Plan(explicitUtf16), CancellationToken.None);
+        var explicitUtf16 = auto with { DecodeEncodingName = "utf-16-le" };
+        var updated = Runner(forcedOutput).Run(explicitUtf16, Plan(explicitUtf16), CancellationToken.None);
 
         Assert.Equal(1, updated.Updated);
         Assert.Equal("A", new UnicodeEncoding(false, false).GetString(File.ReadAllBytes(input)));
@@ -286,9 +286,9 @@ public class RunnerTests
         string bad = temp.WriteBytes("bad.txt", [0xFF, 0xFF, 0x80]);
         string good = temp.WriteFile("good.txt", "  ok  \n");
         var output = new RecordingOutput();
-        TextJobRequest request = Request(bad, good) with { InPlace = true, DecodeEncodingName = "utf-8" };
+        var request = Request(bad, good) with { InPlace = true, DecodeEncodingName = "utf-8" };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Failed);
         Assert.Equal(1, summary.Updated);
@@ -302,14 +302,14 @@ public class RunnerTests
     public void Utf16Bom_AndCrlf_ArePreservedThroughTheFullRunner()
     {
         using var temp = new TempDirectory();
-        const string original = "  Ａ１~*# 标题...  \r\n";
+        const string ORIGINAL = "  Ａ１~*# 标题...  \r\n";
         UnicodeEncoding bodyEncoding = new(bigEndian: false, byteOrderMark: false);
-        byte[] bytes = new byte[] { 0xFF, 0xFE }.Concat(bodyEncoding.GetBytes(original)).ToArray();
+        byte[] bytes = [0xFF, 0xFE, .. bodyEncoding.GetBytes(ORIGINAL)];
         string input = temp.WriteBytes("utf16.txt", bytes);
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { InPlace = true };
+        var request = Request(input) with { InPlace = true };
 
-        RunSummary summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
+        var summary = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Equal(1, summary.Updated);
         byte[] actualBytes = File.ReadAllBytes(input);
@@ -323,10 +323,10 @@ public class RunnerTests
         using var temp = new TempDirectory();
         string input = temp.WriteFile("a.txt", "  a  \n");
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { Diff = true };
-        JobPlan plan = Plan(request) with { DiffReportPath = temp.Path }; // 目标是一个目录，写入必须失败。
+        var request = Request(input) with { Diff = true };
+        var plan = Plan(request) with { DiffReportPath = temp.Path }; // 目标是一个目录，写入必须失败。
 
-        RunSummary summary = Runner(output).Run(request, plan, CancellationToken.None);
+        var summary = Runner(output).Run(request, plan, CancellationToken.None);
 
         Assert.Equal(1, summary.Updated);
         Assert.Equal(1, summary.Failed);
@@ -340,12 +340,12 @@ public class RunnerTests
         using var temp = new TempDirectory();
         string input = temp.WriteFile("a.txt", "  a  \n");
         var output = new RecordingOutput();
-        TextJobRequest request = Request(input) with { Quiet = true };
+        var request = Request(input) with { Quiet = true };
 
-        Runner(output).Run(request, Plan(request), CancellationToken.None);
+        _ = Runner(output).Run(request, Plan(request), CancellationToken.None);
 
         Assert.Empty(output.Infos);
-        Assert.Single(output.Summaries);
+        _ = Assert.Single(output.Summaries);
         Assert.Empty(output.Errors);
     }
 }

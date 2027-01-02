@@ -73,10 +73,10 @@ public sealed class FileMetadataPreserver
                 windowsAcl = WindowsAcl.TryCapture(sourcePath);
             }
 
-            MacStatMetadata? macStat = UnixMetadataNative.TryGetMacStat(sourcePath, out MacStatMetadata stat)
+            MacStatMetadata? macStat = UnixMetadataNative.TryGetMacStat(sourcePath, out var stat)
                 ? stat
                 : null;
-            ExtendedAttribute[] attributes = UnixMetadataNative.ReadExtendedAttributes(sourcePath);
+            var attributes = UnixMetadataNative.ReadExtendedAttributes(sourcePath);
             DateTime? lastWrite = null;
             DateTime? lastAccess = null;
             try
@@ -108,7 +108,7 @@ public sealed class FileMetadataPreserver
         {
             if (snapshot.WindowsReadOnly == true)
             {
-                FileAttributes attributes = File.GetAttributes(temporaryPath);
+                var attributes = File.GetAttributes(temporaryPath);
                 File.SetAttributes(temporaryPath, attributes | FileAttributes.ReadOnly);
             }
         }

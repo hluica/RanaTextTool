@@ -21,7 +21,7 @@ internal static class WindowsAcl
 
         try
         {
-            FileSecurity security = new FileInfo(path).GetAccessControl(AccessControlSections.Access);
+            var security = new FileInfo(path).GetAccessControl(AccessControlSections.Access);
             byte[] descriptor = security.GetSecurityDescriptorBinaryForm();
             return descriptor.Length == 0 ? null : descriptor;
         }
@@ -68,14 +68,14 @@ internal static class WindowsAcl
 
         try
         {
-            SecurityIdentifier? user = GetCurrentUser();
+            var user = GetCurrentUser();
             if (user is null)
             {
                 return false;
             }
 
             var info = new FileInfo(path);
-            FileSecurity security = info.GetAccessControl(AccessControlSections.Access);
+            var security = info.GetAccessControl(AccessControlSections.Access);
             security.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.FullControl, AccessControlType.Allow));
             info.SetAccessControl(security);
             return true;
@@ -99,7 +99,7 @@ internal static class WindowsAcl
 
         try
         {
-            SecurityIdentifier? user = GetCurrentUser();
+            var user = GetCurrentUser();
             if (user is null)
             {
                 return false;
@@ -130,7 +130,7 @@ internal static class WindowsAcl
     {
         try
         {
-            using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+            using var identity = WindowsIdentity.GetCurrent();
             return identity.User;
         }
         catch (Exception)

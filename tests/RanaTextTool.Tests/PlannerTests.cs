@@ -22,27 +22,23 @@ public class PlannerTests
     public void RecursiveScan_UsesNaturalSort_FilesBeforeSubdirectories()
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("file10.txt", "x");
-        temp.WriteFile("file2.txt", "x");
-        temp.WriteFile("file1.txt", "x");
-        temp.WriteFile("a.md", "x");
-        temp.WriteFile("z.bin", "x");
-        temp.WriteFile(".hidden.txt", "x");
-        temp.WriteFile("sub10/x.txt", "x");
-        temp.WriteFile("sub2/y.txt", "x");
-        temp.WriteFile(".hiddenDir/h.txt", "x");
-        temp.WriteFile(".git/g.txt", "x");
-        temp.WriteFile("node_modules/n.txt", "x");
+        _ = temp.WriteFile("file10.txt", "x");
+        _ = temp.WriteFile("file2.txt", "x");
+        _ = temp.WriteFile("file1.txt", "x");
+        _ = temp.WriteFile("a.md", "x");
+        _ = temp.WriteFile("z.bin", "x");
+        _ = temp.WriteFile(".hidden.txt", "x");
+        _ = temp.WriteFile("sub10/x.txt", "x");
+        _ = temp.WriteFile("sub2/y.txt", "x");
+        _ = temp.WriteFile(".hiddenDir/h.txt", "x");
+        _ = temp.WriteFile(".git/g.txt", "x");
+        _ = temp.WriteFile("node_modules/n.txt", "x");
 
-        JobPlan recursive = Planner.Build(Request(temp.Path) with { Recursive = true });
-        JobPlan nonRecursive = Planner.Build(Request(temp.Path) with { Recursive = false });
+        var recursive = Planner.Build(Request(temp.Path) with { Recursive = true });
+        var nonRecursive = Planner.Build(Request(temp.Path) with { Recursive = false });
 
-        string[] relative = recursive.Jobs
-            .Select(j => Path.GetRelativePath(temp.Path, j.SourcePath).Replace('\\', '/'))
-            .ToArray();
-        string[] rootOnly = nonRecursive.Jobs
-            .Select(j => Path.GetRelativePath(temp.Path, j.SourcePath).Replace('\\', '/'))
-            .ToArray();
+        string[] relative = [.. recursive.Jobs.Select(j => Path.GetRelativePath(temp.Path, j.SourcePath).Replace('\\', '/'))];
+        string[] rootOnly = [.. nonRecursive.Jobs.Select(j => Path.GetRelativePath(temp.Path, j.SourcePath).Replace('\\', '/'))];
 
         Assert.Equal(new[]
         {
@@ -58,9 +54,9 @@ public class PlannerTests
         using var temp = new TempDirectory();
         string path = temp.WriteFile("notes.bin", "explicit");
 
-        JobPlan plan = Planner.Build(Request(path));
+        var plan = Planner.Build(Request(path));
 
-        Assert.Single(plan.Jobs);
+        _ = Assert.Single(plan.Jobs);
         Assert.Equal(path, plan.Jobs[0].SourcePath);
     }
 
@@ -68,14 +64,14 @@ public class PlannerTests
     public void DirectoryWithoutMatchingFiles_IsAUsageError()
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("only.bin", "x");
-        temp.WriteFile(".hidden.txt", "x");
-        Directory.CreateDirectory(temp.FileName("empty"));
+        _ = temp.WriteFile("only.bin", "x");
+        _ = temp.WriteFile(".hidden.txt", "x");
+        _ = Directory.CreateDirectory(temp.FileName("empty"));
 
-        Assert.Throws<UsageException>(() => Planner.Build(Request(temp.Path)));
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(temp.Path)));
 
         string[] emptyInput = [temp.FileName("empty")];
-        Assert.Throws<UsageException>(() => Planner.Build(Request(emptyInput)));
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(emptyInput)));
     }
 
     [Fact]
@@ -85,7 +81,7 @@ public class PlannerTests
         string[] names = ["note.txt", "archive.tar.gz", ".bashrc", "trail."];
         foreach (string name in names)
         {
-            temp.WriteFile(name, "x");
+            _ = temp.WriteFile(name, "x");
         }
 
         var expected = new Dictionary<string, string>
@@ -99,7 +95,7 @@ public class PlannerTests
 
         foreach (string name in names)
         {
-            JobPlan plan = Planner.Build(Request(temp.FileName(name)));
+            var plan = Planner.Build(Request(temp.FileName(name)));
             Assert.Equal(
                 Path.Combine(temp.Path, expected[name]),
                 plan.Jobs.Single().DestinationPath);
@@ -112,12 +108,12 @@ public class PlannerTests
         using var temp = new TempDirectory();
         string root = Path.Combine(temp.Path, "src");
         string extra = Path.Combine(temp.Path, "extra");
-        temp.WriteFile("src/a.txt", "x");
-        temp.WriteFile("src/sub/b.txt", "x");
-        temp.WriteFile("extra/c.txt", "x");
+        _ = temp.WriteFile("src/a.txt", "x");
+        _ = temp.WriteFile("src/sub/b.txt", "x");
+        _ = temp.WriteFile("extra/c.txt", "x");
         string outDir = Path.Combine(temp.Path, "cleaned");
 
-        JobPlan plan = Planner.Build(Request(root, Path.Combine(extra, "c.txt")) with
+        var plan = Planner.Build(Request(root, Path.Combine(extra, "c.txt")) with
         {
             Recursive = true,
             OutputDirectory = outDir,
@@ -137,12 +133,12 @@ public class PlannerTests
         using var temp = new TempDirectory();
         string root1 = Path.Combine(temp.Path, "root1");
         string root2 = Path.Combine(temp.Path, "root2");
-        temp.WriteFile("root1/a.txt", "x");
-        temp.WriteFile("root1/sub/b.txt", "x");
-        temp.WriteFile("root2/a.txt", "x");
+        _ = temp.WriteFile("root1/a.txt", "x");
+        _ = temp.WriteFile("root1/sub/b.txt", "x");
+        _ = temp.WriteFile("root2/a.txt", "x");
         string outDir = Path.Combine(temp.Path, "cleaned");
 
-        JobPlan plan = Planner.Build(Request(root1, root2) with
+        var plan = Planner.Build(Request(root1, root2) with
         {
             Recursive = true,
             OutputDirectory = outDir,
@@ -162,9 +158,9 @@ public class PlannerTests
         using var temp = new TempDirectory();
         string path = temp.WriteFile("note.txt", "x");
 
-        Assert.Throws<UsageException>(() => Planner.Build(Request(path) with { OutputPath = path }));
-        Assert.Throws<UsageException>(() => Planner.Build(Request(path) with { OutputPath = path, Force = true }));
-        Assert.Throws<UsageException>(() => Planner.Build(Request(path, path + ".copy") with { OutputPath = path + ".copy" }));
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(path) with { OutputPath = path }));
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(path) with { OutputPath = path, Force = true }));
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(path, path + ".copy") with { OutputPath = path + ".copy" }));
     }
 
     [Fact]
@@ -174,7 +170,7 @@ public class PlannerTests
         string input = temp.WriteFile("note.txt", "x");
         string other = temp.WriteFile("note.normalized.txt", "x");
 
-        Assert.Throws<UsageException>(() => Planner.Build(Request(input, other)));
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(input, other)));
     }
 
     [Fact]
@@ -187,11 +183,11 @@ public class PlannerTests
         string second = temp.WriteFile("two/a.txt", "x");
         string outDir = Path.Combine(temp.Path, "out");
 
-        Assert.Throws<UsageException>(() => Planner.Build(Request(first, second) with { OutputDirectory = outDir }));
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(first, second) with { OutputDirectory = outDir }));
 
         string input = temp.WriteFile("dir-conflict.txt", "x");
-        Directory.CreateDirectory(Path.Combine(temp.Path, "dir-conflict.normalized.txt"));
-        Assert.Throws<UsageException>(() => Planner.Build(Request(input)));
+        _ = Directory.CreateDirectory(Path.Combine(temp.Path, "dir-conflict.normalized.txt"));
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(input)));
     }
 
     [Fact]
@@ -201,7 +197,7 @@ public class PlannerTests
         string input = temp.WriteFile("a.txt", "x");
         string destination = temp.WriteFile("a.normalized.txt", "old");
 
-        JobPlan plan = Planner.Build(Request(input));
+        var plan = Planner.Build(Request(input));
 
         Assert.Equal(destination, plan.Jobs.Single().DestinationPath);
     }
@@ -213,22 +209,22 @@ public class PlannerTests
         string input = temp.WriteFile("a.txt", " x ");
         string report = temp.FileName("changes.diff");
 
-        JobPlan plan = Planner.Build(Request(input) with { Diff = true, DiffOutput = report });
+        var plan = Planner.Build(Request(input) with { Diff = true, DiffOutput = report });
         Assert.Equal(Path.GetFullPath(report), plan.DiffReportPath);
 
         File.WriteAllText(report, "old");
-        Assert.Throws<UsageException>(() => Planner.Build(Request(input) with { Diff = true, DiffOutput = report }));
-        JobPlan forced = Planner.Build(Request(input) with { Diff = true, DiffOutput = report, Force = true });
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(input) with { Diff = true, DiffOutput = report }));
+        var forced = Planner.Build(Request(input) with { Diff = true, DiffOutput = report, Force = true });
         Assert.Equal(Path.GetFullPath(report), forced.DiffReportPath);
 
-        Assert.Throws<UsageException>(() => Planner.Build(Request(input) with
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(input) with
         {
             Diff = true,
             DiffOutput = input,
             Force = true,
         }));
 
-        JobPlan stdoutPlan = Planner.Build(Request(input) with { Diff = true, DiffOutput = "-" });
+        var stdoutPlan = Planner.Build(Request(input) with { Diff = true, DiffOutput = "-" });
         Assert.Null(stdoutPlan.DiffReportPath);
     }
 
@@ -240,7 +236,7 @@ public class PlannerTests
         string report = temp.FileName("linked.diff");
         CreateHardLink(input, report);
 
-        Assert.Throws<UsageException>(() => Planner.Build(Request(input) with
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(input) with
         {
             Diff = true,
             DiffOutput = report,
@@ -256,7 +252,7 @@ public class PlannerTests
         string linked = temp.FileName("linked.txt");
         CreateHardLink(input, linked);
 
-        Assert.Throws<UsageException>(() => Planner.Build(Request(input) with
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(input) with
         {
             OutputPath = linked,
             Force = true,
@@ -272,15 +268,13 @@ public class PlannerTests
         }
 
         using var temp = new TempDirectory();
-        temp.WriteFile("real.txt", "x");
-        temp.WriteFile("realDir/nested.txt", "x");
-        File.CreateSymbolicLink(temp.FileName("link.txt"), temp.FileName("real.txt"));
-        Directory.CreateSymbolicLink(temp.FileName("linkDir"), temp.FileName("realDir"));
+        _ = temp.WriteFile("real.txt", "x");
+        _ = temp.WriteFile("realDir/nested.txt", "x");
+        _ = File.CreateSymbolicLink(temp.FileName("link.txt"), temp.FileName("real.txt"));
+        _ = Directory.CreateSymbolicLink(temp.FileName("linkDir"), temp.FileName("realDir"));
 
-        JobPlan plan = Planner.Build(Request(temp.Path) with { Recursive = true });
-        string[] relative = plan.Jobs
-            .Select(j => Path.GetRelativePath(temp.Path, j.SourcePath).Replace('\\', '/'))
-            .ToArray();
+        var plan = Planner.Build(Request(temp.Path) with { Recursive = true });
+        string[] relative = [.. plan.Jobs.Select(j => Path.GetRelativePath(temp.Path, j.SourcePath).Replace('\\', '/'))];
 
         Assert.Equal(new[] { "real.txt", "realDir/nested.txt" }, relative);
     }
@@ -292,11 +286,11 @@ public class PlannerTests
         string first = temp.WriteFile("a.txt", "x");
         string second = temp.WriteFile("b.txt", "x");
         string directory = temp.FileName("existing-dir");
-        Directory.CreateDirectory(directory);
+        _ = Directory.CreateDirectory(directory);
 
-        Assert.Throws<UsageException>(() => Planner.Build(Request(first) with { OutputPath = directory }));
-        Assert.Throws<UsageException>(() => Planner.Build(Request(first, second) with { OutputPath = temp.FileName("out.txt") }));
-        Assert.Throws<UsageException>(() => Planner.Build(Request(directory) with { OutputPath = temp.FileName("out.txt") }));
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(first) with { OutputPath = directory }));
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(first, second) with { OutputPath = temp.FileName("out.txt") }));
+        _ = Assert.Throws<UsageException>(() => Planner.Build(Request(directory) with { OutputPath = temp.FileName("out.txt") }));
     }
 
     [Fact]
@@ -310,9 +304,9 @@ public class PlannerTests
         using var temp = new TempDirectory();
         string real = temp.WriteFile("real.txt", "  x  \n");
         string link = temp.FileName("link.txt");
-        File.CreateSymbolicLink(link, real);
+        _ = File.CreateSymbolicLink(link, real);
 
-        JobPlan plan = Planner.Build(Request(link) with { InPlace = true });
+        var plan = Planner.Build(Request(link) with { InPlace = true });
 
         Assert.Equal(real, plan.Jobs.Single().SourcePath);
         Assert.Equal(real, plan.Jobs.Single().DestinationPath);

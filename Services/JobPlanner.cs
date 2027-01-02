@@ -91,15 +91,15 @@ public sealed class JobPlanner(DirectoryScanner scanner) : IJobPlanner
             _ => throw new ArgumentOutOfRangeException(nameof(request), request.Kind, "未知的文本作业类型。"),
         };
         var sourceKeys = new HashSet<string>(PathComparer.Comparer);
-        foreach (Entry entry in entries)
+        foreach (var entry in entries)
         {
-            sourceKeys.Add(entry.Path);
+            _ = sourceKeys.Add(entry.Path);
         }
 
         var destinationKeys = new HashSet<string>(PathComparer.Comparer);
         var jobs = new List<TextJob>(entries.Count);
 
-        foreach (Entry entry in entries)
+        foreach (var entry in entries)
         {
             string destination = request.InPlace
                 ? entry.Path
@@ -154,7 +154,7 @@ public sealed class JobPlanner(DirectoryScanner scanner) : IJobPlanner
                 throw new UsageException($"--diff-output 指向一个目录：{request.DiffOutput}");
             }
 
-            foreach (TextJob job in jobs)
+            foreach (var job in jobs)
             {
                 if (PathComparer.Comparer.Equals(diffReportPath, job.SourcePath))
                 {

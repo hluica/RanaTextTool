@@ -97,7 +97,7 @@ public class UnifiedDiffServiceTests
 
         string diff = Service.Format("x", before, after);
 
-        Assert.Single(diff.Split('\n'), l => l.StartsWith("@@", StringComparison.Ordinal));
+        _ = Assert.Single(diff.Split('\n'), l => l.StartsWith("@@", StringComparison.Ordinal));
         Assert.Contains("@@ -1,9 +1,9 @@", diff);
     }
 
@@ -138,12 +138,8 @@ public class UnifiedDiffServiceTests
 
         for (int iteration = 0; iteration < 160; iteration++)
         {
-            List<string> oldLines = Enumerable.Range(0, random.Next(0, 20))
-                .Select(_ => alphabet[random.Next(alphabet.Length)])
-                .ToList();
-            List<string> newLines = Enumerable.Range(0, random.Next(0, 20))
-                .Select(_ => alphabet[random.Next(alphabet.Length)])
-                .ToList();
+            List<string> oldLines = [.. Enumerable.Range(0, random.Next(0, 20)).Select(_ => alphabet[random.Next(alphabet.Length)])];
+            List<string> newLines = [.. Enumerable.Range(0, random.Next(0, 20)).Select(_ => alphabet[random.Next(alphabet.Length)])];
 
             string diff = Service.Format("f", ToText(oldLines), ToText(newLines));
 
@@ -178,7 +174,7 @@ public class UnifiedDiffServiceTests
 
         while (index < lines.Length)
         {
-            Match match = hunkHeader.Match(lines[index]);
+            var match = hunkHeader.Match(lines[index]);
             Assert.True(match.Success, "Invalid hunk header: " + lines[index]);
             index++;
 

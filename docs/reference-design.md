@@ -41,6 +41,9 @@ RanaTextTool 是一个批量文本规范化与本地简繁转换命令行工具�
 | `ServerGarbageCollection` / `ConcurrentGarbageCollection` | `true` / `true` | 服务型和并发 GC。 |
 | `DefaultItemExcludes` | 追加 `tests/**`、`.docs-local/**`、`.dotnet-cli-home/**`、`.nuget/**`、`nupkg/**` | 测试项目源码与仅本地目录不进入主项目编译与打包。 |
 | 解决方案文件 | `RanaTextTool.slnx` | 组织主工程与测试工程；CI 使用解决方案还原、构建与测试。 |
+| `EnforceCodeStyleInBuild` | `true`（`Directory.Build.props`） | 构建时将 IDE 代码风格诊断报告为警告；CI 以 `TreatWarningsAsErrors=true` 阻断不符合风格的代码。 |
+
+代码风格由根目录 `.editorconfig` 定义（缩进、命名、`var`、表达式主体、集合表达式等）；`dotnet format` 用于自动修复，CI 通过 `dotnet format RanaTextTool.slnx --no-restore --verify-no-changes --severity warn` 校验格式。
 
 当前包引用：
 
@@ -61,6 +64,7 @@ OpenccNetLib 的传递依赖 `System.Formats.Cbor` 8.0.2、`ZstdSharp.Port` 0.9.
 
 ```bash
 dotnet restore RanaTextTool.slnx --locked-mode
+dotnet format RanaTextTool.slnx --verify-no-changes --severity warn
 dotnet build RanaTextTool.slnx
 dotnet test tests/RanaTextTool.Tests/RanaTextTool.Tests.csproj
 dotnet pack RanaTextTool.csproj
@@ -421,10 +425,9 @@ RanaTextTool/
 提交前验证：
 
 ```bash
-dotnet format RanaTextTool.csproj --verify-no-changes
-dotnet format tests/RanaTextTool.Tests/RanaTextTool.Tests.csproj --verify-no-changes
+dotnet format RanaTextTool.slnx --verify-no-changes --severity warn
 dotnet test tests/RanaTextTool.Tests/RanaTextTool.Tests.csproj
-dotnet build RanaTextTool.csproj -c Release
+dotnet build RanaTextTool.slnx -c Release
 dotnet pack RanaTextTool.csproj -c Release
 ```
 
@@ -439,7 +442,7 @@ dotnet pack RanaTextTool.csproj -c Release
 - 权限跳过与二进制跳过一样计入“跳过”，不属于失败；没有任何失败时退出码仍为 0。`--force` 不会越过非原地模式“输出不得覆盖输入文件”的保护。
 - Windows ACL 仅指文件 DACL：不复制所有者、组、SACL 与完整性标签；DACL 在原子替换完成后应用，任何失败都被静默忽略并保留新文件的默认 ACL。
 - DiffPlex 的 hunk 头部会显式包含行数（如 `@@ -1,1 +1,2 @@`）；该格式属于 unified diff，阅读用输出不承诺可直接用于 `patch`。
-- 项目不使用 `.slnx` 或解决方案文件；构建、测试和打包都针对 `RanaTextTool.csproj` 及测试 `csproj`。
+- 项目使用 `RanaTextTool.slnx` 解决方案组织主工程与测试工程；构建、测试和打包针对具体 `.csproj` 或解决方案执行。
 - 简繁转换固定使用 OpenccNetLib 1.8.0 的通用 `s2t`／`t2s`，不做自动方向检测、地区用语变体、标点转换或自定义词典；两个方向都不保证可逆。结果按单行匹配，不跨行组成短语。
 - `convert` 未显式传 `--module` 时不做规范化（`NormalizationModules.None`）；显式传入时沿用 normalize 的模块闭包并在简繁转换前执行。
 - `--s2t`、`--t2s`、`--to` 只在 `convert` 中可用；`normalize` 以隐藏字段接收它们并返回带换命令提示的退出码 2。`convert` 的默认另存后缀是 `.converted`。

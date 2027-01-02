@@ -11,10 +11,10 @@ namespace RanaTextTool.Infrastructure;
 /// <summary>标准输出只写原始 UTF-8（无 BOM、LF）diff；状态、错误、汇总都写 stderr，并按标签语义着色。</summary>
 public sealed class ConsoleReporter : IUserOutput
 {
-    private const string CanceledMessage = "已中断。";
-    private const string SummaryCountsPatternText =
+    private const string CANCELED_MESSAGE = "已中断。";
+    private const string SUMMARY_COUNTS_PATTERN_TEXT =
         @"^完成：更新 (?<updated>\d+) 个，无变化 (?<unchanged>\d+) 个，跳过 (?<skipped>\d+) 个，失败 (?<failed>\d+) 个$";
-    private const string DiffReportMarker = "；diff 报告：";
+    private const string DIFF_REPORT_MARKER = "；diff 报告：";
 
     private static readonly Dictionary<string, string> TagStyles = new(StringComparer.Ordinal)
     {
@@ -37,7 +37,7 @@ public sealed class ConsoleReporter : IUserOutput
     ];
 
     private static readonly Regex SummaryCountsPattern = new(
-        SummaryCountsPatternText,
+        SUMMARY_COUNTS_PATTERN_TEXT,
         RegexOptions.CultureInvariant);
 
     private static readonly Regex SingleLineWhitespacePattern = new(@"[\r\n\t]+", RegexOptions.CultureInvariant);
@@ -110,7 +110,7 @@ public sealed class ConsoleReporter : IUserOutput
 
     private string FormatMessage(string message)
     {
-        if (message == CanceledMessage)
+        if (message == CANCELED_MESSAGE)
         {
             return "[yellow]已中断。[/]";
         }
@@ -133,31 +133,28 @@ public sealed class ConsoleReporter : IUserOutput
 
     private string FormatOkBody(string body)
     {
-        const string reportSavedPrefix = " diff 报告已保存：";
-        if (body.StartsWith(reportSavedPrefix, StringComparison.Ordinal))
+        const string REPORT_SAVED_PREFIX = " diff 报告已保存：";
+        if (body.StartsWith(REPORT_SAVED_PREFIX, StringComparison.Ordinal))
         {
-            return Markup.Escape(reportSavedPrefix) + FormatArtifactPath(body[reportSavedPrefix.Length..]);
+            return Markup.Escape(REPORT_SAVED_PREFIX) + FormatArtifactPath(body[REPORT_SAVED_PREFIX.Length..]);
         }
 
-        const string inPlaceSuffix = "（已原地更新）";
-        if (body.EndsWith(inPlaceSuffix, StringComparison.Ordinal) && body.Length > inPlaceSuffix.Length)
+        const string IN_PLACE_SUFFIX = "（已原地更新）";
+        if (body.EndsWith(IN_PLACE_SUFFIX, StringComparison.Ordinal) && body.Length > IN_PLACE_SUFFIX.Length)
         {
-            string pathPart = body[..^inPlaceSuffix.Length];
+            string pathPart = body[..^IN_PLACE_SUFFIX.Length];
             if (pathPart.StartsWith(' '))
             {
-                return " " + FormatArtifactPath(pathPart[1..]) + Markup.Escape(inPlaceSuffix);
+                return " " + FormatArtifactPath(pathPart[1..]) + Markup.Escape(IN_PLACE_SUFFIX);
             }
         }
 
-        const string arrow = " -> ";
-        int arrowIndex = body.LastIndexOf(arrow, StringComparison.Ordinal);
-        if (arrowIndex >= 0)
-        {
-            return Markup.Escape(body[..arrowIndex]) + Markup.Escape(arrow)
-                + FormatArtifactPath(body[(arrowIndex + arrow.Length)..]);
-        }
-
-        return Markup.Escape(body);
+        const string ARROW = " -> ";
+        int arrowIndex = body.LastIndexOf(ARROW, StringComparison.Ordinal);
+        return arrowIndex >= 0
+            ? Markup.Escape(body[..arrowIndex]) + Markup.Escape(ARROW)
+                + FormatArtifactPath(body[(arrowIndex + ARROW.Length)..])
+            : Markup.Escape(body);
     }
 
     private string FormatArtifactPath(string path)
@@ -227,14 +224,14 @@ public sealed class ConsoleReporter : IUserOutput
 
         remainder = remainder[..^1];
         string? reportPath = null;
-        int reportIndex = remainder.IndexOf(DiffReportMarker, StringComparison.Ordinal);
+        int reportIndex = remainder.IndexOf(DIFF_REPORT_MARKER, StringComparison.Ordinal);
         if (reportIndex >= 0)
         {
-            reportPath = remainder[(reportIndex + DiffReportMarker.Length)..];
+            reportPath = remainder[(reportIndex + DIFF_REPORT_MARKER.Length)..];
             remainder = remainder[..reportIndex];
         }
 
-        Match match = SummaryCountsPattern.Match(remainder);
+        var match = SummaryCountsPattern.Match(remainder);
         if (!match.Success
             || !TryParseInt(match.Groups["updated"].Value, out int updated)
             || !TryParseInt(match.Groups["unchanged"].Value, out int unchanged)

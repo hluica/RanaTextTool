@@ -9,14 +9,14 @@ public class ConvertCliIntegrationTests
     public async Task ShortFlag_WritesConvertedDefaultOutput_AndLeavesSourceAndStdoutUntouched()
     {
         using var temp = new TempDirectory();
-        const string original = "  汉字转换测试...  \n";
-        string source = temp.WriteFile("note.txt", original);
+        const string ORIGINAL = "  汉字转换测试...  \n";
+        string source = temp.WriteFile("note.txt", ORIGINAL);
 
-        CliResult result = await RunCliAsync(temp.Path, "convert", "note.txt", "--s2t");
+        var result = await RunCliAsync(temp.Path, "convert", "note.txt", "--s2t");
 
         Assert.Equal(0, result.ExitCode);
         Assert.Empty(result.StdoutBytes);
-        Assert.Equal(original, File.ReadAllText(source));
+        Assert.Equal(ORIGINAL, File.ReadAllText(source));
         Assert.Equal("  漢字轉換測試...  \n", File.ReadAllText(temp.FileName("note.converted.txt")));
         Assert.Contains("[OK] note.txt -> note.converted.txt", result.StderrText);
     }
@@ -28,17 +28,17 @@ public class ConvertCliIntegrationTests
         string simplified = temp.WriteFile("a.txt", "汉字\n");
         string traditional = temp.WriteFile("b.txt", "漢字\n");
 
-        CliResult toTraditional = await RunCliAsync(
+        var toTraditional = await RunCliAsync(
             temp.Path, "convert", "a.txt", "--to", "traditional", "--in-place");
         Assert.Equal(0, toTraditional.ExitCode);
         Assert.Equal("漢字\n", File.ReadAllText(simplified));
 
-        CliResult toSimplified = await RunCliAsync(
+        var toSimplified = await RunCliAsync(
             temp.Path, "convert", "b.txt", "--to=simplified", "--in-place");
         Assert.Equal(0, toSimplified.ExitCode);
         Assert.Equal("汉字\n", File.ReadAllText(traditional));
 
-        CliResult t2s = await RunCliAsync(temp.Path, "convert", "a.txt", "--t2s", "--in-place");
+        var t2s = await RunCliAsync(temp.Path, "convert", "a.txt", "--t2s", "--in-place");
         Assert.Equal(0, t2s.ExitCode);
         Assert.Equal("汉字\n", File.ReadAllText(simplified));
     }
@@ -87,7 +87,7 @@ public class ConvertCliIntegrationTests
         foreach (string[] options in cases)
         {
             string[] arguments = ["normalize", "note.txt", .. options];
-            CliResult result = await RunCliAsync(temp.Path, arguments);
+            var result = await RunCliAsync(temp.Path, arguments);
 
             Assert.Equal(2, result.ExitCode);
             Assert.Empty(result.StdoutBytes);
@@ -105,9 +105,9 @@ public class ConvertCliIntegrationTests
     public async Task Help_ListsConvertAndDirectionOptions_ButHidesThemFromNormalizeHelp()
     {
         using var temp = new TempDirectory();
-        CliResult root = await RunCliAsync(temp.Path, "--help");
-        CliResult convert = await RunCliAsync(temp.Path, "convert", "--help");
-        CliResult normalize = await RunCliAsync(temp.Path, "normalize", "--help");
+        var root = await RunCliAsync(temp.Path, "--help");
+        var convert = await RunCliAsync(temp.Path, "convert", "--help");
+        var normalize = await RunCliAsync(temp.Path, "normalize", "--help");
 
         Assert.Equal(0, root.ExitCode);
         Assert.Contains("convert", root.StdoutText);
@@ -133,11 +133,11 @@ public class ConvertCliIntegrationTests
     public async Task Convert_NormalizationIsOptional_AndExplicitModulesRunBeforeConversion()
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("raw.txt", "  头\u200b发...  \n");
+        _ = temp.WriteFile("raw.txt", "  头\u200b发...  \n");
 
-        CliResult only = await RunCliAsync(
+        var only = await RunCliAsync(
             temp.Path, "convert", "raw.txt", "--s2t", "--output", "only.txt");
-        CliResult preprocessing = await RunCliAsync(
+        var preprocessing = await RunCliAsync(
             temp.Path, "convert", "raw.txt", "--s2t", "--modules", "trim,replace", "--output", "pre.txt");
 
         Assert.Equal(0, only.ExitCode);
@@ -152,7 +152,7 @@ public class ConvertCliIntegrationTests
         using var temp = new TempDirectory();
         string source = temp.WriteFile("note.txt", "汉字\n汉字\n汉字\n");
 
-        CliResult result = await RunCliAsync(
+        var result = await RunCliAsync(
             temp.Path, "convert", "note.txt", "--s2t", "--in-place",
             "--include-lines", "[1,2]", "--exclude", "[1,1]");
 
@@ -166,14 +166,14 @@ public class ConvertCliIntegrationTests
         using var temp = new TempDirectory();
         string source = temp.WriteFile("note.txt", "汉字\n");
 
-        CliResult diff = await RunCliAsync(temp.Path, "convert", "note.txt", "--s2t", "--diff");
+        var diff = await RunCliAsync(temp.Path, "convert", "note.txt", "--s2t", "--diff");
         Assert.Equal(0, diff.ExitCode);
         Assert.Contains("--- a/note.txt\n+++ b/note.txt\n", diff.StdoutText);
         Assert.Contains("-汉字\n+漢字\n", diff.StdoutText);
         Assert.False(File.Exists(temp.FileName("note.converted.txt")));
         Assert.Equal("汉字\n", File.ReadAllText(source));
 
-        CliResult report = await RunCliAsync(
+        var report = await RunCliAsync(
             temp.Path, "convert", "note.txt", "--s2t", "--diff-output", "changes.diff");
         Assert.Equal(0, report.ExitCode);
         Assert.Empty(report.StdoutBytes);
@@ -188,7 +188,7 @@ public class ConvertCliIntegrationTests
         using var temp = new TempDirectory();
         string source = temp.WriteFile("note.txt", "汉字\n");
 
-        CliResult result = await RunCliAsync(
+        var result = await RunCliAsync(
             temp.Path, "convert", "note.txt", "--s2t", "--dry-run", "--quiet");
 
         Assert.Equal(0, result.ExitCode);
@@ -203,20 +203,20 @@ public class ConvertCliIntegrationTests
     public async Task ExplicitOutput_AndExistingTargetForce_FollowSharedRules()
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("note.txt", "汉字\n");
+        _ = temp.WriteFile("note.txt", "汉字\n");
 
-        CliResult explicitOutput = await RunCliAsync(
+        var explicitOutput = await RunCliAsync(
             temp.Path, "convert", "note.txt", "--s2t", "-o", "custom.txt");
         Assert.Equal(0, explicitOutput.ExitCode);
         Assert.Equal("漢字\n", File.ReadAllText(temp.FileName("custom.txt")));
 
-        temp.WriteFile("note.converted.txt", "old");
-        CliResult skipped = await RunCliAsync(temp.Path, "convert", "note.txt", "--s2t");
+        _ = temp.WriteFile("note.converted.txt", "old");
+        var skipped = await RunCliAsync(temp.Path, "convert", "note.txt", "--s2t");
         Assert.Equal(0, skipped.ExitCode);
         Assert.Contains("[SKIP]", skipped.StderrText);
         Assert.Equal("old", File.ReadAllText(temp.FileName("note.converted.txt")));
 
-        CliResult forced = await RunCliAsync(
+        var forced = await RunCliAsync(
             temp.Path, "convert", "note.txt", "--s2t", "--force");
         Assert.Equal(0, forced.ExitCode);
         Assert.Equal("漢字\n", File.ReadAllText(temp.FileName("note.converted.txt")));
@@ -226,18 +226,18 @@ public class ConvertCliIntegrationTests
     public async Task RecursiveOutdirExtAndAllFiles_FollowSharedScanningRules()
     {
         using var temp = new TempDirectory();
-        temp.WriteFile("src/file2.txt", "汉字\n");
-        temp.WriteFile("src/sub/file10.md", "发财\n");
-        temp.WriteFile("src/raw.bin", "汉字\n");
+        _ = temp.WriteFile("src/file2.txt", "汉字\n");
+        _ = temp.WriteFile("src/sub/file10.md", "发财\n");
+        _ = temp.WriteFile("src/raw.bin", "汉字\n");
 
-        CliResult withExt = await RunCliAsync(
+        var withExt = await RunCliAsync(
             temp.Path, "convert", "src", "-r", "--ext", ".txt", "--s2t", "--outdir", "filtered");
         Assert.Equal(0, withExt.ExitCode);
         Assert.Equal("漢字\n", File.ReadAllText(temp.FileName("filtered/file2.txt")));
         Assert.False(File.Exists(temp.FileName("filtered/sub/file10.md")));
         Assert.False(File.Exists(temp.FileName("filtered/raw.bin")));
 
-        CliResult allFiles = await RunCliAsync(
+        var allFiles = await RunCliAsync(
             temp.Path, "convert", "src", "-r", "--all-files", "--s2t", "--outdir", "all");
         Assert.Equal(0, allFiles.ExitCode);
         Assert.Equal("漢字\n", File.ReadAllText(temp.FileName("all/file2.txt")));
@@ -252,7 +252,7 @@ public class ConvertCliIntegrationTests
         string first = temp.WriteFile("a.txt", "汉字\n");
         string second = temp.WriteFile("b.txt", "发财\n");
 
-        CliResult result = await RunCliAsync(temp.Path, "convert", "a.txt", "b.txt", "--s2t");
+        var result = await RunCliAsync(temp.Path, "convert", "a.txt", "b.txt", "--s2t");
 
         Assert.Equal(0, result.ExitCode);
         Assert.Equal("汉字\n", File.ReadAllText(first));
@@ -269,14 +269,14 @@ public class ConvertCliIntegrationTests
         var utf16 = new UnicodeEncoding(bigEndian: false, byteOrderMark: false);
         string utf16Path = temp.WriteBytes("utf16.txt", utf16.GetBytes("汉字\n"));
 
-        CliResult utf16Result = await RunCliAsync(
+        var utf16Result = await RunCliAsync(
             temp.Path, "convert", "utf16.txt", "--s2t", "--decode", "utf-16-le", "--in-place");
         Assert.Equal(0, utf16Result.ExitCode);
         Assert.Equal("漢字\n", utf16.GetString(File.ReadAllBytes(utf16Path)));
 
         byte[] originalBig5 = Encoding.GetEncoding(950).GetBytes("漢字\n");
         string big5Path = temp.WriteBytes("big5.txt", originalBig5);
-        CliResult big5Result = await RunCliAsync(
+        var big5Result = await RunCliAsync(
             temp.Path, "convert", "big5.txt", "--t2s", "--decode", "big5", "--in-place");
 
         Assert.Equal(1, big5Result.ExitCode);
@@ -291,7 +291,7 @@ public class ConvertCliIntegrationTests
     {
         string dotnet = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
         string runtimeTemp = Path.Combine(workingDirectory, ".ranatexttool-runtime-temp");
-        Directory.CreateDirectory(runtimeTemp);
+        _ = Directory.CreateDirectory(runtimeTemp);
         var startInfo = new ProcessStartInfo
         {
             FileName = dotnet,
@@ -311,12 +311,12 @@ public class ConvertCliIntegrationTests
             startInfo.ArgumentList.Add(argument);
         }
 
-        using Process process = Process.Start(startInfo)
+        using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Failed to start CLI process.");
         var stdout = new MemoryStream();
         var stderr = new MemoryStream();
-        Task copyOut = process.StandardOutput.BaseStream.CopyToAsync(stdout);
-        Task copyErr = process.StandardError.BaseStream.CopyToAsync(stderr);
+        var copyOut = process.StandardOutput.BaseStream.CopyToAsync(stdout);
+        var copyErr = process.StandardError.BaseStream.CopyToAsync(stderr);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
         try

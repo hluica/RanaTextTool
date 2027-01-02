@@ -28,7 +28,7 @@ public sealed record LineRange(
             return false;
         }
 
-        Match match = Syntax.Match(value);
+        var match = Syntax.Match(value);
         if (!match.Success)
         {
             error = $"无效的行区间 '{value}'；应形如 (1, 12)、[1, 12]、(1, 12] 或 [1, 12)";
@@ -92,8 +92,8 @@ public sealed record LineRange(
         }
         else
         {
-            BigInteger leftLine = (BigInteger)lineCount + Start + BigInteger.One;
-            BigInteger rightLine = (BigInteger)lineCount + End + BigInteger.One;
+            var leftLine = (BigInteger)lineCount + Start + BigInteger.One;
+            var rightLine = (BigInteger)lineCount + End + BigInteger.One;
             low = RightInclusive ? rightLine : rightLine + BigInteger.One;
             high = LeftInclusive ? leftLine : leftLine - BigInteger.One;
         }
@@ -108,11 +108,6 @@ public sealed record LineRange(
             high = lineCount;
         }
 
-        if (low > high)
-        {
-            return null;
-        }
-
-        return ((int)low, (int)high);
+        return low > high ? null : ((int)low, (int)high);
     }
 }
