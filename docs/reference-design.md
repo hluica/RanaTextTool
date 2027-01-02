@@ -1,6 +1,6 @@
 # RanaTextTool 设计文档
 
-> 当前版本：2.16.0  
+> 当前版本：2.16.1  
 > 本文档描述当前 `.NET 10` 实现的架构、行为契约和主要设计；安装与日常使用见 [README](../README.md)。  
 
 ## 1. 项目定位
@@ -36,7 +36,7 @@ RanaTextTool 是一个批量文本规范化与本地简繁转换命令行工具�
 | `PackAsTool` / `ToolCommandName` | `true` / `RanaTextTool` | 可安装为 dotnet global tool。 |
 | `PackageOutputPath` | `./nupkg` | 打包输出位置。 |
 | `PackageReadmeFile` | `README.md` | 包内包含自述文件。 |
-| `Version` | `2.16.0` | 当前发布版本。 |
+| `Version` | `2.16.1` | 当前发布版本。 |
 | `IncludeSourceRevisionInInformationalVersion` | `false` | `--version` 只显示干净版本号。 |
 | `ServerGarbageCollection` / `ConcurrentGarbageCollection` | `true` / `true` | 服务型和并发 GC。 |
 | `DefaultItemExcludes` | 追加 `tests/**`、`.docs-local/**`、`.dotnet-cli-home/**`、`.nuget/**`、`nupkg/**` | 测试项目源码与仅本地目录不进入主项目编译与打包。 |
@@ -672,3 +672,9 @@ ConvertCommand + ConvertSettings
 ## 21. 依赖升级（2.16.0）
 
 2.16.0 仅升级依赖并同步锁文件：运行时依赖 `Spectre.Console` 与 `Spectre.Console.Cli` 升级到 0.58.0，`Microsoft.Extensions.DependencyInjection` 升级到 11.0.1；测试依赖 `coverlet.collector` 升级到 10.1.1、`Microsoft.NET.Test.Sdk` 升级到 18.13.0、`xunit.runner.visualstudio` 升级到 4.0.2。行为与 2.15.0 保持一致，当前测试总数为 242。
+
+---
+
+## 22. 代码风格强制（2.16.1）
+
+2.16.1 引入仓库级代码风格强制：根目录 `.editorconfig` 定义 C# 风格规则（命名、`var`、表达式主体、集合表达式等），`Directory.Build.props` 设置 `EnforceCodeStyleInBuild=true`，使构建期报告 IDE 代码风格诊断；CI 以 `-p:TreatWarningsAsErrors=true` 将警告视为错误，并在 Windows 与 Linux 上运行 `dotnet format RanaTextTool.slnx --no-restore --verify-no-changes --severity warn`；`.gitattributes` 固定 `*.cs` 为 LF。本次仅代码风格与构建／CI 配置调整，行为不变，当前测试总数为 242。

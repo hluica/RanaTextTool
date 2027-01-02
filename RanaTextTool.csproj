@@ -13,7 +13,7 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <Description>批量规范化文本文件并执行完全本地的简繁转换：空白与不可视字符清理、全角字母数字转半角、符号、省略号与连续百分号替换、简繁双向转换、行区间、编码保持和 diff 预览。</Description>
 
-    <Version>2.16.0</Version>
+    <Version>2.16.1</Version>
     <PackageId>RanaTextTool</PackageId>
     <Authors>hluica</Authors>
     <PackageProjectUrl>https://github.com/hluica/RanaTextTool</PackageProjectUrl>
